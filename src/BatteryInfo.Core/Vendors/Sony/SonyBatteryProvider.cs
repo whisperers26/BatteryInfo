@@ -20,6 +20,11 @@ public sealed class SonyBatteryProvider : IBatteryProvider
     private readonly TimeProvider _time;
     private bool _disposed;
 
+    /// <summary>Reads the earbuds through Windows' device properties.</summary>
+    public SonyBatteryProvider() : this(new WindowsSonyBluetooth())
+    {
+    }
+
     public SonyBatteryProvider(ISonyBluetooth bluetooth, TimeProvider? time = null)
     {
         _bluetooth = bluetooth;
