@@ -6,6 +6,7 @@ using BatteryInfo.Core.Vendors.Huawei;
 using BatteryInfo.Core.Vendors.Logitech;
 using BatteryInfo.Core.Vendors.Razer;
 using BatteryInfo.Core.Vendors.Rog;
+using BatteryInfo.Core.Vendors.Sony;
 using BatteryInfo.Core.Vendors.SteelSeries;
 
 namespace BatteryInfo.Core;
@@ -21,6 +22,7 @@ public static class ProviderFactory
         () => new BetopBatteryProvider(),
         () => new RazerBatteryProvider(),
         () => new SteelSeriesBatteryProvider(),
+        () => new SonyBatteryProvider(),
         () => new AppleBatteryProvider(new WindowsAppleBluetooth(),
             firstFrameWait: oneShot ? AppleBatteryProvider.OneShotFirstFrameWait : null),
     ];

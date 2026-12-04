@@ -1,11 +1,11 @@
 # BatteryInfo
 
 A personal Windows 11 tray app that shows the battery level of every connected peripheral
-(Razer, Logitech, ROG, HUAWEI FreeClip 2, Betop/Beitong controllers, SteelSeries headsets, Apple AirPods and Beats)
+(Razer, Logitech, ROG, HUAWEI FreeClip 2, Betop/Beitong controllers, SteelSeries headsets, Apple AirPods and Beats, Sony WF-1000XM6)
 in one flyout.
 
 It talks to each device the way the vendor's own software does, so Synapse, G HUB, Armoury Crate,
-BetopGame and SteelSeries GG do not need to be running. It only ever sends read commands, and to AirPods nothing
+BetopGame and SteelSeries GG do not need to be running. It only ever sends read commands, and to AirPods and Sony earbuds nothing
 at all: see [docs/protocols](docs/protocols/README.md).
 
 ## Supported devices
@@ -19,6 +19,7 @@ at all: see [docs/protocols](docs/protocols/README.md).
 | Razer | Basilisk V3 Pro 35K on its HyperSpeed dongle or cable (not yet tested on hardware) | Razer 90-byte feature report `07/80`, `07/84` |
 | SteelSeries | Arctis Nova 5X (and Nova 5, untested) through its wireless base station | SteelSeries status report `00 B0` |
 | Apple | AirPods (1st generation to AirPods 5), AirPods Pro 1-3, AirPods Max and Beats earbuds and headphones paired with the PC (tested with AirPods 4 ANC) | the battery broadcast AirPods send to nearby Apple devices, only listened to, in 10 % steps |
+| Sony | WF-1000XM6 earbuds connected over LE Audio (left/right; no case) | each earbud's standard Bluetooth battery level, as Windows already keeps it; nothing is sent |
 
 ## Install and run
 
@@ -81,6 +82,9 @@ of that build first. A local build does not update itself.
   - **No broadcast:** the row says "Waiting for its Bluetooth battery broadcast", or for how long none has come, and
     keeps the last levels, dimmed; if Windows has its own value for them, that is shown instead. One report says
     some AirPods 4 firmware sends none to non-Apple devices.
+- Sony WF-1000XM6 show the left and right earbud while they are connected over LE Audio. The case level is not
+  shown: only Sony's own protocol reports it, over a Bluetooth link that is not connected while LE Audio is in
+  use. An earbud in its closed case shows "–" (Windows keeps its last level, which would be stale).
 - `BatteryInfo.exe --demo` shows sample devices in every state; `--theme=light|dark` overrides the Windows theme.
 - In the demo, Start with Windows only flips the switch: it is not saved and does not change what starts at sign-in.
 
