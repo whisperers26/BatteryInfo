@@ -30,6 +30,13 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
   - a same-model pair nearby;
   - any other model, and the one-battery layout (AirPods Max, Beats), which rests on published captures.
 
+- **Sony**: only the owner's WF-1000XM6 (firmware 2.0.5) over LE Audio is tested. Not yet seen:
+  - another pair or model, where the left/right rule (`{995EF0B0-7EB3-4A8B-B9CE-068BB3F4AF69} 4` = 1 on the left
+    bud) may not hold; without ranks 1 and 0 the app shows one value, the lower bud;
+  - headphones over LE Audio (one LE node, shown as a headset), and Sony earbuds paired over classic Bluetooth only,
+    which are not shown at all;
+  - how often Windows refreshes the level while the buds stay connected (it did on every reconnect).
+
 - **Tray app**: a physical click on the Windows 11 tray icon (tests sent the icon's callback message),
   refresh after a real sleep/resume, a taskbar theme change while running, and taskbars on the left,
   top or right (placement is unit-tested only).
@@ -68,5 +75,7 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
   Addresses heard when the scan starts never count as new at the connect, but after 10 minutes without a frame
   of that model (for example after sleep) every address in range is new again. The `07 0F 00` frame and
   the `07 19 07` frame from the identity address at connect may carry a usable link; their layouts are unknown.
+- Sony: the case level and charging state need Sony's own protocol (MDR, RFCOMM or Sony GATT), which is not
+  used: the classic link is down under LE Audio and the protocol's other commands change settings.
 - AirPods: whether Windows ever gets a level over hands-free (`AT+IPHONEACCEV`). It had none for the owner's
   connected AirPods 4; if it ever does, it is shown while no broadcast is fresh.
