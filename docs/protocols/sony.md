@@ -33,7 +33,11 @@ No readable value names a bud's side:
 - PACS (0x1850, Sink Audio Locations 0x2BDA), CSIS (0x1846) and the other LE Audio services return no
   characteristics to an app: Windows owns them.
 - `{995EF0B0-7EB3-4A8B-B9CE-068BB3F4AF69} 4` differs between the buds (0 on bud A, 1 on bud B), and
-  `{995EF0B0-…} 11` too (6 and 5). Their meaning is undocumented; see §5 for what was verified.
+  `{995EF0B0-…} 11` too (6 and 5). Their meaning is undocumented.
+- Live (§5), pid 4 = **1 on the left bud, 0 on the right**, and it is not the connection order: it stayed the
+  same when the left bud connected first. The provider uses it; only one pair has been checked. When the two
+  buds do not carry 0 and 1, the provider shows one value (the lower of the connected buds) instead of
+  guessing sides.
 
 ## 3. What the provider does
 
@@ -65,4 +69,9 @@ So the case level is not shown.
 ## 5. Live check (2026-12-04)
 
 - Both buds worn: bud A 96 %, bud B 100 %.
-- Side of each bud: see the PR and §2; recorded once checked by taking one bud out.
+- Left bud put in the closed case: C8:FC:2D:E1:2A:72 (pid 4 = 1) went to connected = False and kept its
+  last value (100) in the property, so a disconnected bud's value is stale and is not shown. Bud A
+  (58:18:62:BA:49:66, pid 4 = 0) is the right bud.
+- Both buds in the case, then left out first, right 10 s later: left connected at 21:05:46 and right at
+  21:05:56, pid 4 unchanged (left 1, right 0). Both levels were re-reported on reconnect (right 95, left 99).
+- The classic link stayed disconnected throughout.
