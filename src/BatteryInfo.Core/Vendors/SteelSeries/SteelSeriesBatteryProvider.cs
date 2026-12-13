@@ -6,8 +6,7 @@ using BatteryInfo.Core.Safety;
 
 namespace BatteryInfo.Core.Vendors.SteelSeries;
 
-/// <summary>Reads Arctis Nova 5 / 5X headsets through their base station's status collection: 00 B0 out, 00 B0 back
-/// with the link state, percent and charging flag (docs/protocols/steelseries.md).</summary>
+/// <summary>Reads the headset status from supported SteelSeries base stations (docs/protocols/steelseries.md).</summary>
 public sealed class SteelSeriesBatteryProvider : IBatteryProvider
 {
     private const string SourceName = "SteelSeries 0xB0";
@@ -83,7 +82,7 @@ public sealed class SteelSeriesBatteryProvider : IBatteryProvider
     private DeviceReading ReadModel(SteelSeriesModel model, List<HidDeviceInfo> collections, CancellationToken cancellationToken)
     {
         // Selected by caps, never by COLxx index.
-        if (collections.FirstOrDefault(SteelSeriesProtocol.IsStatusCollection) is not { } device)
+        if (collections.FirstOrDefault(model.UsesOmniProtocol ? OmniProtocol.IsStatusCollection : SteelSeriesProtocol.IsStatusCollection) is not { } device)
             return Reading(model, DeviceStatus.Error, [], "Battery interface not found");
         return ReadCollection(model, device, cancellationToken);
     }
@@ -129,8 +128,8 @@ public sealed class SteelSeriesBatteryProvider : IBatteryProvider
         {
             cancellationToken.ThrowIfCancellationRequested();
             connection.FlushQueue();
-            connection.Write(SteelSeriesProtocol.BuildStatusRequest());
-            if (AwaitStatusReply(connection) is not { } status) continue;
+            connection.Write(model.UsesOmniProtocol ? OmniProtocol.BuildStatusRequest() : SteelSeriesProtocol.BuildStatusRequest());
+            if (AwaitStatusReply(connection, model) is not { } status) continue;
 
             // The base station answers for itself; with the headset off the percent is stale.
             return status.Connected
@@ -141,7 +140,7 @@ public sealed class SteelSeriesBatteryProvider : IBatteryProvider
     }
 
     // Skips every other frame on the handle, e.g. SteelSeries GG's own replies.
-    private SteelSeriesStatus? AwaitStatusReply(IHidConnection connection)
+    private SteelSeriesStatus? AwaitStatusReply(IHidConnection connection, SteelSeriesModel model)
     {
         var started = _time.GetTimestamp();
         while (true)
@@ -149,7 +148,8 @@ public sealed class SteelSeriesBatteryProvider : IBatteryProvider
             var remaining = ReplyTimeout - _time.GetElapsedTime(started);
             if (remaining <= TimeSpan.Zero) return null;
             if (connection.Read(remaining) is not { } report) return null;
-            if (SteelSeriesProtocol.TryParseStatus(report, out var status)) return status;
+            if (model.UsesOmniProtocol ? OmniProtocol.TryParseStatus(report, out var status)
+                : SteelSeriesProtocol.TryParseStatus(report, out status)) return status;
         }
     }
 

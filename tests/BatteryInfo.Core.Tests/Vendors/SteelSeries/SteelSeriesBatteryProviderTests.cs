@@ -138,6 +138,25 @@ public class SteelSeriesBatteryProviderTests
     }
 
     [Fact]
+    public void Omni_reads_only_its_command_collection_and_skips_foreign_frames()
+    {
+        var other = _fake.Add(0x1038, 0x2290, 0xFF00, 1, 64, 64, mi: 3, outputReportId: 7);
+        var hub = _fake.Add(0x1038, 0x2290, 0xFFC0, 1, 64, 64, mi: 3, outputReportId: 1);
+        var captured = new byte[64];
+        byte[] prefix = [1, 0xB0, 0, 0, 1, 0, 0x23, 0x64, 8, 1, 2, 0x0A, 5, 0, 8, 8, 3];
+        prefix.CopyTo(captured, 0);
+        ReplyWith(hub, Reply45, captured);
+
+        var reading = Assert.Single(Poll());
+
+        Assert.Equal("SteelSeries Arctis Nova Pro Omni", reading.Name);
+        Assert.Equal(DeviceStatus.Online, reading.Status);
+        Assert.Equal([BatteryComponent.Single(35, ChargeState.Discharging)], reading.Components);
+        Assert.Equal([OmniProtocol.BuildStatusRequest()], hub.Written);
+        Assert.Empty(other.Opens);
+    }
+
+    [Fact]
     public void Nova_5_base_station_is_read_too()
     {
         var (status, _) = AddBaseStation(0x2232);
