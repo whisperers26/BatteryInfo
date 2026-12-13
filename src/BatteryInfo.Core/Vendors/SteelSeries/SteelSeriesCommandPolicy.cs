@@ -10,6 +10,11 @@ public sealed class SteelSeriesCommandPolicy : ICommandPolicy
 {
     public bool IsAllowed(HidDeviceInfo device, ReadOnlySpan<byte> outgoing)
     {
+        if (device.VendorId == SteelSeriesModels.VendorId && device.ProductId == OmniProtocol.ProductId)
+            return OmniProtocol.IsStatusCollection(device) && outgoing.Length == OmniProtocol.ReportLength
+                && outgoing[0] == OmniProtocol.ReportId && outgoing[1] == SteelSeriesProtocol.GetStatus
+                && !outgoing[2..].ContainsAnyExcept((byte)0);
+
         if (SteelSeriesModels.Find(device.VendorId, device.ProductId) is null) return false;
         if (!SteelSeriesProtocol.IsStatusCollection(device)) return false;
 
