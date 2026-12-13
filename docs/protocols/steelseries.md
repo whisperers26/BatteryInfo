@@ -73,3 +73,17 @@ headset's flash. None may be sent:
 ```
 
 Not yet seen live: the headset switched off (byte 2 = `02`) and charging (byte 5 = `01`).
+
+## Arctis Nova Pro Omni GameHub
+
+The USB-1 GameHub (1038:2290) exposes two vendor collections on MI_03. Windows reports
+64-byte input and output on FFC0/0001 with output report ID 1. Its sibling FF00/0001 uses ID 7.
+Send only the 64-byte output report beginning with `01 B0` and padded with zeros on FFC0/0001.
+
+The matching input report begins with `01 B0`. Byte 6 is the headset percentage (0–100).
+Byte 7 belongs to the spare battery. Byte 14 is the headset link (08 connected), and byte 15
+is the headset power state (01 absent, 02 cable charging, 04 plugged in, 08 discharging).
+Suppress the headset percentage when the link is down or the headset is absent.
+
+Sources: [HeadsetControl Omni driver](https://github.com/Sapd/HeadsetControl/blob/master/lib/devices/steelseries_arctis_nova_pro_omni.hpp)
+and [Omni GameHub captures](https://github.com/marctew/arctis-nova-pro-omni-tray-tool/blob/main/PROTOCOL.md).
