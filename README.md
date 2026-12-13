@@ -17,7 +17,7 @@ at all: see [docs/protocols](docs/protocols/README.md).
 | HUAWEI | FreeBuds/FreeClip earbuds over Bluetooth, e.g. FreeClip 2 (left/right/case) | HUAWEI serial protocol over RFCOMM; Windows' own (approximate) value as a fallback |
 | Betop (Beitong) | 2.4 GHz controllers with plain-byte dongles, e.g. KP70C2 (also KP20/KP40/KP50/KP70 variants, untested) | Betop vendor report `02 15` |
 | Razer | Basilisk V3 Pro 35K on its HyperSpeed dongle or cable (not yet tested on hardware) | Razer 90-byte feature report `07/80`, `07/84` |
-| SteelSeries | Arctis Nova 5X (and Nova 5, untested) through its wireless base station | SteelSeries status report `00 B0` |
+| SteelSeries | Arctis Nova Pro Omni through its USB-1 GameHub, Nova 5X and Nova 5 (untested) through their wireless base stations | Headset battery from status report `01 B0` (Omni) or `00 B0` (5 series) |
 | Apple | AirPods (1st generation to AirPods 5), AirPods Pro 1-3, AirPods Max and Beats earbuds and headphones paired with the PC (tested with AirPods 4 ANC) | the battery broadcast AirPods send to nearby Apple devices, only listened to, in 10 % steps |
 | Sony | WF-1000XM6 earbuds connected over LE Audio (left/right; no case) | each earbud's standard Bluetooth battery level, as Windows already keeps it; nothing is sent |
 

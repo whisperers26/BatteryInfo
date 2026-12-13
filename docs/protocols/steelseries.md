@@ -85,5 +85,8 @@ Byte 7 belongs to the spare battery. Byte 14 is the headset link (08 connected),
 is the headset power state (01 absent, 02 cable charging, 04 plugged in, 08 discharging).
 Suppress the headset percentage when the link is down or the headset is absent.
 
+On 2026-12-13 the connected GameHub returned `01 B0 00 00 01 00 23 64 08 01 02 0A 05 00 08 08 03`
+followed by zeros. BatteryInfo reported the headset online at 35% and discharging.
+
 Sources: [HeadsetControl Omni driver](https://github.com/Sapd/HeadsetControl/blob/master/lib/devices/steelseries_arctis_nova_pro_omni.hpp)
 and [Omni GameHub captures](https://github.com/marctew/arctis-nova-pro-omni-tray-tool/blob/main/PROTOCOL.md).
