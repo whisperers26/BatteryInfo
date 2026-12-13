@@ -20,7 +20,8 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
 - **Wired modes**: Logitech mouse on its cable (046D:C0A8), Azoth X on USB (0B05:1C24, report id 0),
   Betop wired pad (20BC:518C), ROG Cetra Open Wireless (0B05:1CAC).
 - **SteelSeries**: the Nova 5X headset switched off (link byte `02`) and charging (byte 5 `01`) come
-  from HeadsetControl only; the Arctis Nova 5 (1038:2232) is untested.
+  from HeadsetControl only; the Arctis Nova 5 (1038:2232) is untested. The Nova Pro Omni was verified while connected
+  and discharging. Cable power and offline handling have been tested with fakes only.
 - **Betop**: charging (byte 4 low nibble 1) comes from BetopGame's UI code only; sibling models other
   than the KP70C2 are untested.
 - **Apple**: only the owner's AirPods 4 (ANC) are tested, in their case on its charger and worn with music, for

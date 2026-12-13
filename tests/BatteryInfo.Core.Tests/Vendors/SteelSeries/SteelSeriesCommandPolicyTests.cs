@@ -18,6 +18,23 @@ public class SteelSeriesCommandPolicyTests
     public void Built_request_passes_the_policy() =>
         Assert.True(_policy.IsAllowed(SteelSeriesProtocolTests.Device(), SteelSeriesProtocol.BuildStatusRequest()));
 
+    [Fact]
+    public void Omni_allows_only_the_zero_padded_status_read_on_its_command_collection()
+    {
+        var device = SteelSeriesProtocolTests.Device(pid: 0x2290, input: 64, output: 64) with { OutputReportId = 1 };
+        var request = OmniProtocol.BuildStatusRequest();
+        Assert.True(_policy.IsAllowed(device, request));
+        Assert.False(_policy.IsAllowed(device with { ProductId = 0x2253 }, request));
+        Assert.False(_policy.IsAllowed(device with { UsagePage = 0xFF00 }, request));
+        Assert.False(_policy.IsAllowed(device with { OutputReportId = 7 }, request));
+        Assert.False(_policy.IsAllowed(device, Frame(0, 0xB0)));
+        request[^1] = 1;
+        Assert.False(_policy.IsAllowed(device, request));
+        request[^1] = 0;
+        request[1] = 0x38; // sidetone
+        Assert.False(_policy.IsAllowed(device, request));
+    }
+
     // docs/protocols/steelseries.md section 4: setters and saves on the same collection.
     [Theory]
     [InlineData(new byte[] { 0x00, 0x09 })]
