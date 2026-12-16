@@ -103,7 +103,8 @@ BatteryInfo shows its notifications in its own small windows, not as Windows not
 focus from what you are typing in.
 
 - **Status popups** (Caps Lock, DPI) appear centred near the bottom of the screen the pointer is on, like the
-  Windows volume popup, for 1.5 seconds, then fade. They are silent, and clicks go through them. A new one replaces
+  Windows volume popup, for 1.5 seconds, then fade. They sit above the taskbar; with an auto-hiding taskbar they rise
+  when it slides in and drop back when it hides. They are silent, and clicks go through them. A new one replaces
   the one on screen at once, however fast you press, so it always shows the latest state.
 - **Alerts** (low battery, update ready, and the sandbox warning) appear as cards in the corner by the notification
   area, with Windows' notification sound, for as long as Windows shows its own notifications (Settings >
