@@ -1,5 +1,6 @@
 using System.Windows.Forms;
 using BatteryInfo.App.Interop;
+using BatteryInfo.Core.Diagnostics;
 using BatteryInfo.Core.Presentation;
 using Microsoft.Win32;
 
@@ -21,6 +22,7 @@ internal sealed class TrayIconHost : IDisposable
     private string? _imageGlyph;
     private bool _low;
     private bool _imageLow;
+    private bool _silentFailed;
 
     public TrayIconHost(System.Windows.Threading.Dispatcher dispatcher)
     {
@@ -91,6 +93,16 @@ internal sealed class TrayIconHost : IDisposable
 
     /// <summary>Shows an information notification (a toast on Windows 11).</summary>
     public void ShowInfo(string title, string text) => _icon.ShowBalloonTip(5000, title, text, ToolTipIcon.Info);
+
+    /// <summary>Shows an information notification without its sound, for status notifications such as Caps Lock.
+    /// Falls back to <see cref="ShowInfo"/> (with sound) if the shell refuses it.</summary>
+    public void ShowSilentInfo(string title, string text)
+    {
+        if (SilentBalloon.TryShow(_icon, title, text)) return;
+        if (!_silentFailed) Log.Warn("Could not show a silent tray balloon, using one with sound");
+        _silentFailed = true;
+        ShowInfo(title, text);
+    }
 
     public void Dispose()
     {

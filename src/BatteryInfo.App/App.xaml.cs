@@ -129,7 +129,7 @@ public partial class App : Application, IFlyoutServices
         // The demo keeps no alerts across runs: its mouse is always low, and a kept alert would hide the toast the
         // demo is meant to show.
         var alertStore = _options.Demo ? null : new LowBatteryAlertStore(Path.Combine(root, "low-battery-alerts.json"));
-        var toasts = new ToastSender(ToastAppId(), _tray.ShowWarning, _tray.ShowInfo);
+        var toasts = new ToastSender(ToastAppId(), _tray.ShowWarning, _tray.ShowSilentInfo);
         _toasts = toasts;
         _notifier = new LowBatteryNotifier(toasts.Show, alertStore)
         {
