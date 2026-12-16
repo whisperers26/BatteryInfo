@@ -74,4 +74,16 @@ public class FlyoutSettingsTests
 
         Assert.True(services.CapsLockNotifications);
     }
+
+    [Fact]
+    public void The_dpi_switch_starts_from_the_settings_and_saves_changes()
+    {
+        var services = new FakeFlyoutServices();
+        var flyout = new FlyoutViewModel(services, new AppSettings(DpiNotifications: false));
+        Assert.False(flyout.DpiNotifications);
+
+        flyout.DpiNotifications = true;
+
+        Assert.True(services.DpiNotifications);
+    }
 }

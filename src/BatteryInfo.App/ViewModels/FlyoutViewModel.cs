@@ -25,6 +25,7 @@ public sealed class FlyoutViewModel : ObservableObject
     private int _threshold;
     private bool _notificationsEnabled;
     private bool _capsLockNotifications;
+    private bool _dpiNotifications;
     private bool _startWithWindows;
     private bool _isOpen;
     private bool _autoUpdate;
@@ -39,6 +40,7 @@ public sealed class FlyoutViewModel : ObservableObject
         _threshold = settings.LowBatteryThreshold;
         _notificationsEnabled = settings.NotificationsEnabled;
         _capsLockNotifications = settings.CapsLockNotifications;
+        _dpiNotifications = settings.DpiNotifications;
         _startWithWindows = services.IsStartWithWindowsEnabled();
         _autoUpdate = settings.AutoUpdate;
         _trayShowsLevel = settings.TrayShowsLevel;
@@ -101,6 +103,16 @@ public sealed class FlyoutViewModel : ObservableObject
         set
         {
             if (SetProperty(ref _capsLockNotifications, value)) _services.SetCapsLockNotifications(value);
+        }
+    }
+
+    /// <summary>A Logitech mouse switching its DPI shows a short, silent toast with the new DPI.</summary>
+    public bool DpiNotifications
+    {
+        get => _dpiNotifications;
+        set
+        {
+            if (SetProperty(ref _dpiNotifications, value)) _services.SetDpiNotifications(value);
         }
     }
 

@@ -26,6 +26,7 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Null(settings.DeviceOrder);
         Assert.False(settings.TrayShowsLevel);
         Assert.True(settings.CapsLockNotifications);
+        Assert.True(settings.DpiNotifications);
     }
 
     [Fact]
@@ -62,7 +63,8 @@ public sealed class SettingsStoreTests : IDisposable
     {
         var store = new SettingsStore(SettingsPath);
         var saved = new AppSettings(PollIntervalSeconds: 300, LowBatteryThreshold: 15, NotificationsEnabled: false, TraceFrames: true,
-            AutoUpdate: false, TrayShowsLevel: true, CapsLockNotifications: false);
+            AutoUpdate: false, TrayShowsLevel: true, CapsLockNotifications: false,
+            DpiNotifications: false);
 
         store.Save(saved);
 

@@ -371,6 +371,9 @@ public partial class App : Application, IFlyoutServices
     void IFlyoutServices.SetCapsLockNotifications(bool enabled) =>
         UpdateSettings(_settings with { CapsLockNotifications = enabled });
 
+    void IFlyoutServices.SetDpiNotifications(bool enabled) =>
+        UpdateSettings(_settings with { DpiNotifications = enabled });
+
     private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
     {
         if (e.Mode != PowerModes.Resume || _monitor is not { } monitor) return;
