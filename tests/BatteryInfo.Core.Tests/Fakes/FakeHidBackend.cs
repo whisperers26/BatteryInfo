@@ -29,7 +29,39 @@ internal sealed class FakeHidDevice(HidDeviceInfo info)
 
     public Exception? WriteError { get; set; }
 
-    public void Enqueue(params byte[] report) => Input.Enqueue(report);
+    /// <summary>Read waits up to its timeout for a report instead of returning null at once, as a real handle does:
+    /// for code that reads on a thread of its own. The test then fills the queue through <see cref="Enqueue"/> only,
+    /// which is safe from any thread.</summary>
+    public bool WaitForInput { get; set; }
+
+    public void Enqueue(params byte[] report)
+    {
+        lock (Input)
+        {
+            Input.Enqueue(report);
+            Monitor.PulseAll(Input);
+        }
+    }
+
+    /// <summary>Reports still queued, read under the queue's lock.</summary>
+    public int Pending
+    {
+        get
+        {
+            lock (Input) return Input.Count;
+        }
+    }
+
+    internal byte[]? Take(TimeSpan timeout)
+    {
+        lock (Input)
+        {
+            if (Input.TryDequeue(out var report)) return report;
+            if (!WaitForInput || timeout <= TimeSpan.Zero) return null;
+            Monitor.Wait(Input, timeout);
+            return Input.TryDequeue(out report) ? report : null;
+        }
+    }
 
     public int SentCount => Written.Count + FeaturesSet.Count;
 }
@@ -91,7 +123,7 @@ internal sealed class FakeHidBackend : IHidBackend
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (fake.ReadError is not null) throw fake.ReadError;
-            return fake.Input.TryDequeue(out var report) ? report : null;
+            return fake.Take(timeout);
         }
 
         public void SetFeature(ReadOnlySpan<byte> report)
@@ -110,7 +142,10 @@ internal sealed class FakeHidBackend : IHidBackend
             response.AsSpan(0, Math.Min(response.Length, report.Length)).CopyTo(report);
         }
 
-        public void FlushQueue() => fake.Input.Clear();
+        public void FlushQueue()
+        {
+            lock (fake.Input) fake.Input.Clear();
+        }
 
         public void Dispose() => _disposed = true;
     }
