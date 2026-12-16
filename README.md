@@ -73,7 +73,7 @@ of that build first. A local build does not update itself.
 - Switching a Logitech mouse's DPI (with its DPI button) shows the same kind of short, silent notification with the
   new DPI, such as "1600 DPI", and the mouse's name. **DPI change notifications** in the settings turns them off, and
   with them off the app stops listening and closes the receiver. The app only listens for the notice the mouse sends
-  by itself and never changes a mouse setting. Built on the events of the PRO X2
+  by itself and never changes a mouse setting. Tested with the PRO X2
   SUPERSTRIKE on its LIGHTSPEED receiver; a mouse without Logitech's extended DPI feature shows nothing.
 - Settings, history (kept 90 days), logs and the low-battery alerts already shown are in
   `%LOCALAPPDATA%\BatteryInfo`. The alerts are kept so that restarting the app does not repeat them.
