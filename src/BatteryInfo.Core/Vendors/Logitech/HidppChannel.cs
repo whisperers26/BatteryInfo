@@ -59,6 +59,18 @@ internal sealed class HidppChannel(IHidConnection shortLink, IHidConnection long
         // 0x81 replies come back short; everything else this app sends is answered on the long collection,
         // unless the receiver answers with a (short) 0x8F error.
         var (expected, other) = request[2] == HidppProtocol.GetRegister ? (shortLink, longLink) : (longLink, shortLink);
+        return Wait(request, expected, other, timeout);
+    }
+
+    public void Dispose()
+    {
+        shortLink.Dispose();
+        longLink.Dispose();
+    }
+
+    // Reads the handle the answer is expected on for up to a slice at a time, and the other one in between.
+    private HidppResult Wait(byte[] request, IHidConnection expected, IHidConnection other, TimeSpan timeout)
+    {
         var clock = Stopwatch.StartNew();
         while (true)
         {
@@ -67,12 +79,6 @@ internal sealed class HidppChannel(IHidConnection shortLink, IHidConnection long
             if (Check(request, expected.Read(remaining < slice ? remaining : slice)) is { } first) return first;
             if (Check(request, other.Read(TimeSpan.Zero)) is { } second) return second;
         }
-    }
-
-    public void Dispose()
-    {
-        shortLink.Dispose();
-        longLink.Dispose();
     }
 
     private HidppResult? Check(byte[] request, byte[]? report)
