@@ -23,7 +23,7 @@ Everything not in this table is refused by the vendor's `ICommandPolicy` before 
 
 | Vendor | Allowed |
 |---|---|
-| Logitech | receiver register reads `0x81`/`0x83`; IRoot fn0/1; 0x0001 fn0/1, 0x0003 fn0/1, 0x0005 fn0/1/2, 0x1000 fn0/1, 0x1001 fn0, 0x1004 fn0/1, 0x1F20 fn0, checked by resolved feature id |
+| Logitech | receiver register reads `0x81`/`0x83`; IRoot fn0/1; 0x0001 fn0/1, 0x0003 fn0/1, 0x0005 fn0/1/2, 0x1000 fn0/1, 0x1001 fn0, 0x1004 fn0/1, 0x1F20 fn0, checked by resolved feature id. The DPI watcher uses the same list (its own instance) and adds nothing |
 | ROG | `A1 01`, `A1 00`, `A0 00`, `12 03`, `12 01`, `12 00` (idx 0/2), `12 07`, all with zero payload; Cetra `[CC] 12 {00,01,07,11,12,13}` |
 | Betop | `02 15`, `02 55`, `02 18` with zero payload, only on VID 0x20BC |
 | Razer | `07/80`, `07/84` (size 2, arg0 0); `00/BF` (size 0x50) on 00D7 only |
@@ -31,6 +31,15 @@ Everything not in this table is refused by the vendor's `ICommandPolicy` before 
 | SteelSeries | `00 B0` with zero payload, only on the 1038:2232/2253 UP FFC0 collection. Omni: 64-byte `01 B0` with zero payload only on 1038:2290 MI_03 FFC0/0001, output ID 1 |
 | Apple | nothing: a passive BLE scan only (`PassiveAdvertisementListener` refuses any other scanning mode) |
 | Sony | nothing: Windows' device properties only (cfgmgr32), plus WinRT LE connection events |
+
+## Listening
+
+- The Logitech DPI watcher keeps both HID++ collections of every receiver and wired mouse open (shared, never
+  exclusive) for as long as the app runs, and only reads them. On a mouse's first feature event it sends IRoot
+  getFeature, FEATURE_SET getFeatureId, the DEVICE_NAME reads and, without a name, the receiver's B5/2n read, all
+  with software id 0x0E (the battery provider uses 0x0C). Nothing goes to EXTENDED_ADJUSTABLE_DPI (0x2202) or
+  ONBOARD_PROFILES (0x8100); never add their functions to the allow-list, since 0x2202 has DPI setters and several
+  0x8100 functions write profiles or the onboard mode.
 
 ## Never
 
