@@ -1,0 +1,77 @@
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media.Animation;
+using BatteryInfo.App.Screens;
+using BatteryInfo.Core.Notifications;
+using BatteryInfo.Core.Presentation;
+
+namespace BatteryInfo.App.Notifications;
+
+/// <summary>Draws the <see cref="StatusPopup"/>: a small card centred near the bottom of the monitor under the pointer,
+/// like the Windows 11 volume flyout. It never takes focus and every click goes through it. All timing is the model's;
+/// this window only follows its phase, fading out over the model's fade time.</summary>
+internal partial class StatusPopupWindow : Window
+{
+    /// <summary>The gap between the card and the bottom of the work area, in DIPs.</summary>
+    private const double GapDip = 24;
+
+    /// <summary>The transparent margin around the card that holds its shadow (the Border's Margin in the XAML).</summary>
+    private const double ShadowDip = 12;
+
+    private readonly StatusPopup _popup;
+    private MonitorArea? _monitor;
+
+    public StatusPopupWindow(StatusPopup popup)
+    {
+        InitializeComponent();
+        _popup = popup;
+        SourceInitialized += (_, _) => PopupWindowStyle.Apply(this, clickThrough: true);
+        // A longer title, or a move to a monitor with another scale, changes the size: centre it again.
+        SizeChanged += (_, _) => Reposition();
+        DpiChanged += (_, _) => Reposition();
+        popup.Changed += (_, _) => Render();
+    }
+
+    private void Render()
+    {
+        switch (_popup.Phase)
+        {
+            case PopupPhase.Visible:
+                ShowMessage();
+                break;
+            case PopupPhase.Fading:
+                BeginAnimation(OpacityProperty, new DoubleAnimation(0, new Duration(_popup.FadeDuration)));
+                break;
+            default:
+                BeginAnimation(OpacityProperty, null);
+                Hide();
+                break;
+        }
+    }
+
+    // Every message is drawn at once at full opacity, even mid-fade, and goes to the monitor the pointer is on now.
+    private void ShowMessage()
+    {
+        if (_popup.Message is not { } message) return;
+        // Segoe Fluent Icons: Mouse, KeyboardClassic.
+        Glyph.Text = message.Icon == StatusIcon.Mouse ? "\uE962" : "\uE765";
+        TitleText.Text = message.Title;
+        DetailText.Text = message.Text ?? "";
+        DetailText.Visibility = message.Text is null ? Visibility.Collapsed : Visibility.Visible;
+        BeginAnimation(OpacityProperty, null);
+        Opacity = 1;
+        _monitor = ScreenInfo.MonitorUnderCursor();
+        new WindowInteropHelper(this).EnsureHandle();
+        Reposition();
+        if (!IsVisible) Show();
+        Reposition();
+    }
+
+    private void Reposition()
+    {
+        if (_monitor is not { } monitor || _popup.Phase == PopupPhase.Hidden) return;
+        var (width, height) = PopupWindowStyle.MeasurePixels(this, monitor.Scale);
+        var position = PopupPlacement.BottomCentre(monitor.Work, width, height, (int)Math.Round((GapDip - ShadowDip) * monitor.Scale));
+        PopupWindowStyle.MoveTo(this, position);
+    }
+}

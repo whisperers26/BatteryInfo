@@ -36,6 +36,13 @@ internal static class ScreenInfo
         return Describe(NativeMethods.MonitorFromRect(ref rect, NativeMethods.MonitorDefaultToPrimary));
     }
 
+    /// <summary>The monitor under the pointer: the screen the user is looking at.</summary>
+    public static MonitorArea? MonitorUnderCursor()
+    {
+        if (!NativeMethods.GetCursorPos(out var cursor)) return null;
+        return Describe(NativeMethods.MonitorFromPoint(cursor, NativeMethods.MonitorDefaultToNearest));
+    }
+
     private static MonitorArea? Describe(IntPtr monitor)
     {
         var info = new NativeMethods.MonitorInfo { Size = (uint)Marshal.SizeOf<NativeMethods.MonitorInfo>() };
