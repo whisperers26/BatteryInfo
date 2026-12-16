@@ -21,7 +21,6 @@ using BatteryInfo.Core.Settings;
 using BatteryInfo.Core.Updates;
 using BatteryInfo.Core.Vendors.Logitech;
 using Microsoft.Win32;
-using Velopack.Locators;
 
 namespace BatteryInfo.App;
 
@@ -46,7 +45,6 @@ public partial class App : Application, IFlyoutServices
     private FlyoutViewModel? _flyoutViewModel;
     private FlyoutWindow? _flyout;
     private LowBatteryNotifier? _notifier;
-    private ToastSender? _toasts;
     private PopupNotifications? _popups;
     private CapsLockWatcher? _capsLock;
     private LogitechDpiWatcher? _dpi;
@@ -138,8 +136,6 @@ public partial class App : Application, IFlyoutServices
         // The demo keeps no alerts across runs: its mouse is always low, and a kept alert would hide the card the
         // demo is meant to show.
         var alertStore = _options.Demo ? null : new LowBatteryAlertStore(Path.Combine(root, "low-battery-alerts.json"));
-        var toasts = new ToastSender(ToastAppId(), _tray.ShowWarning, _tray.ShowSilentInfo);
-        _toasts = toasts;
         _notifier = new LowBatteryNotifier((title, text) => popups.ShowAlert(new AlertMessage(title, text)), alertStore)
         {
             Threshold = _settings.LowBatteryThreshold,
@@ -215,11 +211,6 @@ public partial class App : Application, IFlyoutServices
 
     // Updates come from this repository's GitHub releases. A local build (not installed through Setup.exe) reports
     // updates as unavailable.
-    /// <summary>The app id Setup.exe put on the Start menu shortcut ("velopack." and the package id), which toasts
-    /// must be sent under; null for a copy that was not installed, such as a dotnet run.</summary>
-    private static string? ToastAppId() =>
-        VelopackLocator.IsCurrentSet && VelopackLocator.Current.AppId is { Length: > 0 } appId ? "velopack." + appId : null;
-
     private void StartUpdater()
     {
         var updater = new Updater(new VelopackUpdateBackend(), _time) { Automatic = _settings.AutoUpdate };
