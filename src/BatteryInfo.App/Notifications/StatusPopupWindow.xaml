@@ -28,8 +28,8 @@
                        VerticalAlignment="Center" Margin="0,0,14,0" />
             <StackPanel VerticalAlignment="Center">
                 <TextBlock x:Name="TitleText" FontSize="14" FontWeight="SemiBold" />
-                <TextBlock x:Name="DetailText" FontSize="12" Margin="0,1,0,0"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <!-- Not the secondary text colour: without ClearType (a layered window) it is too faint on the light theme. -->
+                <TextBlock x:Name="DetailText" FontSize="12" Margin="0,1,0,0" />
             </StackPanel>
         </StackPanel>
     </Border>
