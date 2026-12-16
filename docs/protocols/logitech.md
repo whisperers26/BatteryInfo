@@ -239,8 +239,12 @@ purely passive listener on the receiver's long collection (FF00/0002) and no Log
   each produced both events.
 - So a DPI change needs no command at all, only listening. The app's `LogitechDpiWatcher` keeps both HID++
   collections open and, on a device's first feature event, finds where 0x2202 is with IRoot getFeature (confirmed
-  with FEATURE_SET getFeatureId, as the provider does) and reads DEVICE_NAME. It uses software id 0x0E, so its
-  replies and the battery provider's (0x0C) never match each other's requests. The 0x8100 event is not used.
+  with FEATURE_SET getFeatureId, as the provider does) and reads DEVICE_NAME. Its HID++ 2.0 requests use software id
+  0x0E (§3), so its replies and the battery provider's (0x0C) never match each other's requests. A mouse without
+  DEVICE_NAME is named from the model table through the receiver's B5/2n read, a HID++ 1.0 register read with no
+  software id: a 0x8F error matches on sub-id 0x83 and register B5 only (§8), so an empty-slot error the receiver
+  gives the provider's B5/2n read during a poll can answer the watcher's, which then names the mouse "Logitech mouse"
+  until it reconnects. The 0x8100 event is not used.
 - Never send 0x2202 or 0x8100 functions: 0x2202 has DPI setters, and several 0x8100 functions write profiles or
   switch the onboard mode. The allow-list (§11) refuses every function of both.
 - Not verified:
