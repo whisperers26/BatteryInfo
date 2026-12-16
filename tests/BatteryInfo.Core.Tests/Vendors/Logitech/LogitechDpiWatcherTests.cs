@@ -329,6 +329,20 @@ public sealed class LogitechDpiWatcherTests : IDisposable
     }
 
     [Fact]
+    public void A_receiver_no_longer_listed_is_stopped_at_the_next_look()
+    {
+        var watcher = Start();
+
+        _backend.Devices.Remove(_receiver.Short);
+        _backend.Devices.Remove(_receiver.Long);
+        _time.Advance(LogitechDpiWatcher.RescanInterval);
+        _receiver.Long.Enqueue(Dpi1200);
+
+        Assert.Equal(0, watcher.ListenerCount);
+        AssertNoMoreChanges();
+    }
+
+    [Fact]
     public void A_receiver_plugged_in_later_is_found_after_a_device_change()
     {
         var backend = new FakeHidBackend();
