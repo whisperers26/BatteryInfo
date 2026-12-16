@@ -50,6 +50,10 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
 - **Low-battery toasts**: sent under the Start menu shortcut's app id (`velopack.BatteryInfoApp`), falling back
   to a tray balloon (which Windows deletes from Notification Center once its banner closes) without one. A
   hand-sent toast under that id stayed in Notification Center; one raised by the app itself has not been seen yet.
+- **Caps Lock toasts**: the watcher was checked live through `batteryinfo watch` (Caps Lock toggled by injected
+  key presses); the silent toast, its replacing the last one and its 15 s expiry have not been seen from the
+  installed app. Not tried: an elevated window in front, the lock screen, Remote Desktop. Without the shortcut's
+  app id (dotnet run, demo) the fallback is a tray balloon, which Windows may play a sound for and does not replace.
 - **Updating with publish.ps1**: the running tray app closing on its exit event and removing its icon.
   The event is unit-tested and the script was run against a stand-in process, not the real tray app.
 
