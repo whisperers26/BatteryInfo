@@ -64,6 +64,10 @@ of that build first. A local build does not update itself.
   while it charges, and red at or below the alert level while it does not); off (the default), the tray battery
   is always full. For earbuds that is the lower earbud: the case counts only when neither earbud has a value,
   though it still raises its own low-battery alert.
+- Switching Caps Lock on or off shows a short notification, "Caps Lock on" or "Caps Lock off". It is silent,
+  each one replaces the last, and it leaves Notification Center after about 15 seconds, so they do not pile up.
+  **Caps Lock notifications** in the settings turns them off. The app only checks whether Caps Lock is on,
+  ten times a second; it never sees what you type.
 - Settings, history (kept 90 days), logs and the low-battery alerts already shown are in
   `%LOCALAPPDATA%\BatteryInfo`. The alerts are kept so that restarting the app does not repeat them.
 - Updates come from this repository's releases. With **Update automatically** on (the default), the app
@@ -95,4 +99,5 @@ dotnet run --project src/BatteryInfo.Cli -- list              # read every devic
 dotnet run --project src/BatteryInfo.Cli -- list --json       # the same as JSON
 dotnet run --project src/BatteryInfo.Cli -- list --vendor Logitech --trace   # one vendor, with device frames
 dotnet run --project src/BatteryInfo.Cli -- apple-scan 30     # print the AirPods/Beats broadcasts in range for 30 s
+dotnet run --project src/BatteryInfo.Cli -- watch 30          # print each Caps Lock change for 30 s
 ```
