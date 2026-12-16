@@ -4,7 +4,7 @@ using BatteryInfo.Core.Monitoring;
 namespace BatteryInfo.App.Demo;
 
 /// <summary>Sample readings for --demo, covering every state: online and discharging, charging, low (raises the
-/// toast), earbuds with left/right/case, an approximate Windows value, AirPods in 10 % steps, asleep (the history
+/// alert), earbuds with left/right/case, an approximate Windows value, AirPods in 10 % steps, asleep (the history
 /// holds its last value) and needs access. Touches no hardware.</summary>
 internal sealed class DemoBatteryProvider(TimeProvider time) : IBatteryProvider
 {

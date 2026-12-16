@@ -166,8 +166,8 @@ internal static class Program
         return 0;
     }
 
-    // What the tray app would toast, printed instead. It reads only Caps Lock's toggle state, never other keys, and
-    // listens to Logitech receivers, sending nothing but the feature lookups of a mouse's first DPI event.
+    // What the tray app's status popup would say, printed instead. It reads only Caps Lock's toggle state, never other
+    // keys, and listens to Logitech receivers, sending nothing but the feature lookups of a mouse's first DPI event.
     private static async Task<int> Watch(string[] options)
     {
         var trace = options.Contains("--trace");

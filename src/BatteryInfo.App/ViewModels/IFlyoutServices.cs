@@ -21,10 +21,10 @@ public interface IFlyoutServices
 
     void SetNotificationsEnabled(bool enabled);
 
-    /// <summary>Whether switching Caps Lock shows a status toast.</summary>
+    /// <summary>Whether switching Caps Lock shows a status popup.</summary>
     void SetCapsLockNotifications(bool enabled);
 
-    /// <summary>Whether a mouse switching its DPI shows a status toast.</summary>
+    /// <summary>Whether a mouse switching its DPI shows a status popup.</summary>
     void SetDpiNotifications(bool enabled);
 
     void SetAutoUpdate(bool enabled);

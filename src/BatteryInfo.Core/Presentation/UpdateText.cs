@@ -5,7 +5,7 @@ namespace BatteryInfo.Core.Presentation;
 /// <summary>The flyout's update line and button for one update status.</summary>
 public sealed record UpdateDescription(string StatusLine, string ActionLabel, bool ActionEnabled);
 
-/// <summary>Words for the update status in the flyout, the tray menu and the "update ready" toast.</summary>
+/// <summary>Words for the update status in the flyout, the tray menu and the "update ready" alert.</summary>
 public static class UpdateText
 {
     public const string CheckLabel = "Check for updates";
