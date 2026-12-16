@@ -135,6 +135,8 @@ public class LogitechCommandPolicyTests
     [InlineData(HidppFeature.AdcMeasurement, new[] { 0 })]
     [InlineData(HidppFeature.WirelessDeviceStatus, new int[0])]
     [InlineData((ushort)0x1814, new int[0])] // CHANGE_HOST: never resolved, but if it were, nothing is allowed
+    [InlineData(HidppFeature.ExtendedAdjustableDpi, new int[0])] // the DPI watcher only listens to its events
+    [InlineData((ushort)0x8100, new int[0])] // ONBOARD_PROFILES: several functions write profiles or the onboard mode
     public void Each_feature_allows_exactly_its_read_functions(ushort featureId, int[] allowed)
     {
         _policy.RegisterFeature(_short, 0x01, 0x09, featureId);
