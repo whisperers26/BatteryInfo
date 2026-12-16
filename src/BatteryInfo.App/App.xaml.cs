@@ -17,6 +17,7 @@ using BatteryInfo.Core.Monitoring;
 using BatteryInfo.Core.Presentation;
 using BatteryInfo.Core.Settings;
 using BatteryInfo.Core.Updates;
+using BatteryInfo.Core.Vendors.Logitech;
 using Microsoft.Win32;
 using Velopack.Locators;
 
@@ -45,6 +46,7 @@ public partial class App : Application, IFlyoutServices
     private LowBatteryNotifier? _notifier;
     private ToastSender? _toasts;
     private CapsLockWatcher? _capsLock;
+    private LogitechDpiWatcher? _dpi;
     private Updater? _updater;
     private StartWithWindowsSwitch? _startWithWindows;
     private IReadOnlyList<DeviceState> _shown = [];
@@ -139,6 +141,7 @@ public partial class App : Application, IFlyoutServices
         WarnIfRedirected();
         StartUpdater();
         StartCapsLockWatcher();
+        StartDpiWatcher();
         _instance?.ListenForShowRequests(() => Dispatcher.BeginInvoke(ShowFlyout));
         // publish.ps1 asks before it replaces this copy: shutting down here lets OnExit remove the tray icon.
         _instance?.ListenForExitRequests(() =>
@@ -175,6 +178,23 @@ public partial class App : Application, IFlyoutServices
     {
         if (!_settings.CapsLockNotifications || _tray is null) return;
         _toasts?.ShowStatus(StatusToastText.CapsLockTag, StatusToastText.CapsLockTitle(isOn));
+    }
+
+    // Not in the demo, which touches no device. Looking for receivers enumerates every HID collection, so it runs off
+    // the UI thread; the watcher only listens to the mouse and sends nothing but feature lookups.
+    private void StartDpiWatcher()
+    {
+        if (_options.Demo) return;
+        var watcher = new LogitechDpiWatcher(changes: new CmDeviceChangeWatcher(), time: _time);
+        _dpi = watcher;
+        watcher.Changed += (_, change) => Dispatcher.BeginInvoke(() => ShowDpi(change));
+        Task.Run(watcher.Start);
+    }
+
+    private void ShowDpi(DpiChange change)
+    {
+        if (!_settings.DpiNotifications || _tray is null) return;
+        _toasts?.ShowStatus(StatusToastText.DpiTag, StatusToastText.DpiTitle(change.DpiX, change.DpiY), change.DeviceName);
     }
 
     // Updates come from this repository's GitHub releases. A local build (not installed through Setup.exe) reports
@@ -214,8 +234,9 @@ public partial class App : Application, IFlyoutServices
     protected override void OnExit(ExitEventArgs e)
     {
         _updater?.Dispose();
-        // Stop the inputs first, so no late snapshot or key toast reaches a disposed tray icon.
+        // Stop the inputs first, so no late snapshot, key or DPI toast reaches a disposed tray icon.
         _capsLock?.Dispose();
+        _dpi?.Dispose();
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         if (_monitor is not null) _monitor.SnapshotChanged -= OnSnapshotChanged;
         _flyout?.CloseForExit();
