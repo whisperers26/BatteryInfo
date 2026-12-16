@@ -47,7 +47,11 @@ Verified on this machine on 2026-10-14, by the original research and again by an
     `batteryinfo watch`. The provider and the app's watcher run in one process. Every DPI watcher starts its lookup
     on the same event at the same moment, so a watch run beside the tray app needs an id of its own: with a shared
     id each takes the other's replies and every lookup fails.
-- Serialize: keep at most one outstanding request per receiver.
+- Serialize: keep at most one outstanding request per channel (pair of open handles). The app does not serialise
+  across channels: the battery provider and the DPI watcher each open the receiver and share no lock, so a
+  watcher lookup (§12) can overlap a battery poll and two requests can be outstanding on one receiver. Software
+  ids keep their replies apart; how the receiver and mouse cope with the overlap (BUSY, a dropped reply) is not
+  verified.
 
 4. RECEIVER (HID++ 1.0 REGISTERS, devIdx 0xFF): READ-ONLY GETs
 Only sub-ID 0x81 (GET_REGISTER) and 0x83 (GET_LONG_REGISTER) are reads. Never send 0x80 or 0x82 (SET). Use a timeout of about 1 s.

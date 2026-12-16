@@ -64,7 +64,9 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
   other Logitech mice, mice with only ADJUSTABLE_DPI (0x2201, not read: they show nothing), the meaning of the event's
   last byte r5 (probably lift-off distance), a Y of 0 (taken as one DPI for both axes), and whether the events still
   come while G HUB runs. Holding the HID++ collections open all the time has not been tried beside G HUB or
-  logi_lamparray_service either.
+  logi_lamparray_service either. The watcher's lookup and a battery poll are not serialised (separate channels, no
+  shared lock), so they can both have a request outstanding on the receiver; that overlap has never been seen on
+  the device, and could show as BUSY, a failed lookup (retried 30 s later) or a provider ping timing out.
 - **Updating with publish.ps1**: the running tray app closing on its exit event and removing its icon.
   The event is unit-tested and the script was run against a stand-in process, not the real tray app.
 
