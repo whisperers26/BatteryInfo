@@ -58,9 +58,9 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
   up, have not been seen. If WinForms renames `NotifyIcon`'s `_id`/`_window` fields, the balloon gets its sound
   back (a warning is logged, and `SilentBalloonTests` fails).
 - **Logitech DPI toasts**: the DPI events were captured live from the PRO X2 SUPERSTRIKE on its receiver
-  (docs/protocols/logitech.md §12), and `batteryinfo watch --trace` opened the receiver and listened cleanly, but no
-  DPI button press has gone through the watcher yet, so the lookup (getFeature 0x2202, FEATURE_SET confirm, name) and
-  the toast have only run against the fake receiver. Not seen at all: the mouse on its cable (046D:C0A8, index 0xFF),
+  (docs/protocols/logitech.md §12), and on 2026-12-16 six presses went through `batteryinfo watch --trace` (software
+  id 9): the first press ran the lookup (getFeature 0x2202, FEATURE_SET confirm, name 'PRO X2 SUPERSTRIKE') and every
+  press printed the right DPI (1600, 800, 1200, repeating). The toast itself has not been seen yet. Not seen at all: the mouse on its cable (046D:C0A8, index 0xFF),
   other Logitech mice, mice with only ADJUSTABLE_DPI (0x2201, not read: they show nothing), the meaning of the event's
   last byte r5 (probably lift-off distance), a Y of 0 (taken as one DPI for both axes), and whether the events still
   come while G HUB runs. Holding the HID++ collections open all the time has not been tried beside G HUB or
