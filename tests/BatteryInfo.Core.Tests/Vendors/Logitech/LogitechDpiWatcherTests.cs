@@ -72,9 +72,9 @@ public sealed class LogitechDpiWatcherTests : IDisposable
         return device;
     }
 
-    private LogitechDpiWatcher Start(FakeHidBackend? backend = null)
+    private LogitechDpiWatcher Start(FakeHidBackend? backend = null, byte softwareId = LogitechDpiWatcher.AppSoftwareId)
     {
-        var watcher = new LogitechDpiWatcher(backend ?? _backend, _changes, _time, FastTimings, ListenSlice);
+        var watcher = new LogitechDpiWatcher(backend ?? _backend, _changes, _time, FastTimings, ListenSlice, softwareId);
         _watchers.Add(watcher);
         watcher.Changed += (_, change) => _seen.Add(change);
         watcher.Start();
@@ -188,6 +188,30 @@ public sealed class LogitechDpiWatcherTests : IDisposable
     }
 
     [Fact]
+    public void A_cli_watcher_beside_the_app_takes_only_its_own_replies()
+    {
+        // The tray app's watcher looks the mouse up at the same moment, so every request is answered for it too
+        // (twice here, as a stale copy would sit in the queue), with software id 0x0E and indexes that are wrong for us.
+        _receiver.Noise = frame => frame[1] == 0x01
+            ? Enumerable.Repeat((true, Long($"11 01 {frame[2]:X2} {frame[3] & 0xF0 | LogitechDpiWatcher.AppSoftwareId:X2} 05 00 01")), 2)
+            : [];
+        Start(softwareId: LogitechDpiWatcher.CliSoftwareId);
+
+        _receiver.Long.Enqueue(Dpi1200);
+
+        var change = Next();
+        Assert.Equal(("PRO X2 SUPERSTRIKE", 1200), (change.DeviceName, change.DpiX));
+        Assert.All(_receiver.Short.Written.Where(f => f[1] == 0x01), f => Assert.Equal(LogitechDpiWatcher.CliSoftwareId, f[3] & 0x0F));
+    }
+
+    [Theory]
+    [InlineData((byte)0x00)]
+    [InlineData((byte)0x10)]
+    [InlineData(LogitechBatteryProvider.SoftwareId)]
+    public void A_software_id_the_watcher_cannot_use_is_refused(byte softwareId) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => new LogitechDpiWatcher(_backend, softwareId: softwareId));
+
+    [Fact]
     public void Only_lookups_are_sent_and_nothing_to_the_dpi_or_profile_features()
     {
         Start();
@@ -199,7 +223,7 @@ public sealed class LogitechDpiWatcherTests : IDisposable
         Assert.Empty(_receiver.Long.Written);
         Assert.All(_receiver.Short.Written, frame =>
         {
-            Assert.Equal(LogitechDpiWatcher.SoftwareId, frame[3] & 0x0F);
+            Assert.Equal(LogitechDpiWatcher.AppSoftwareId, frame[3] & 0x0F);
             var function = frame[3] >> 4;
             var allowed = (frame[2], function) is (0x00, 0) // IRoot getFeature
                 or (0x01, 1)                                 // FEATURE_SET getFeatureId

@@ -25,10 +25,16 @@ public sealed record DpiChange(string DeviceName, int DpiX, int DpiY, string Dev
 /// threads.</para></summary>
 public sealed class LogitechDpiWatcher : IDisposable
 {
-    /// <summary>The HID++ software id of this watcher's requests. It runs in one process with the battery provider
+    /// <summary>The HID++ software id of the tray app's watcher. It runs in one process with the battery provider
     /// (0x0C), and every handle sees every reply, so the two must differ; 0x0E is used by none of the tools known to
     /// share the receiver (§3).</summary>
-    public const byte SoftwareId = 0x0E;
+    public const byte AppSoftwareId = 0x0E;
+
+    /// <summary>The software id of <c>batteryinfo watch</c>'s watcher. Every watcher sees the same DPI event and starts
+    /// its lookup at the same moment, so a watch run beside the tray app with the app's id would take the app's replies
+    /// as its own (and leave its own queued for the app), and both lookups would fail every time. 0x09 is used by none
+    /// of the tools known to share the receiver (§3).</summary>
+    public const byte CliSoftwareId = 0x09;
 
     /// <summary>How often receivers are looked for even when Windows reports no device change.</summary>
     public static readonly TimeSpan RescanInterval = TimeSpan.FromSeconds(60);
@@ -54,6 +60,7 @@ public sealed class LogitechDpiWatcher : IDisposable
     private readonly TimeProvider _time;
     private readonly HidppTimings _timings;
     private readonly TimeSpan _listenSlice;
+    private readonly byte _softwareId;
     private readonly LogitechCommandPolicy _policy = new();
     private readonly object _gate = new();
     private readonly Dictionary<string, Listener> _listeners = [];
@@ -67,13 +74,22 @@ public sealed class LogitechDpiWatcher : IDisposable
     /// <param name="changes">Device arrivals and removals, to look for receivers soon after; owned (and disposed) by
     /// this watcher.</param>
     /// <param name="time">The clock behind the rescan timer and the retry delay; the system's by default.</param>
-    public LogitechDpiWatcher(IHidBackend? hid = null, IDeviceChangeSource? changes = null, TimeProvider? time = null)
-        : this(hid ?? new WindowsHidBackend(), changes, time, HidppTimings.Default, DefaultListenSlice)
+    /// <param name="softwareId">The software id of its requests (1-15, not the battery provider's): one per process
+    /// that watches, <see cref="AppSoftwareId"/> or <see cref="CliSoftwareId"/>.</param>
+    public LogitechDpiWatcher(IHidBackend? hid = null, IDeviceChangeSource? changes = null, TimeProvider? time = null,
+        byte softwareId = AppSoftwareId)
+        : this(hid ?? new WindowsHidBackend(), changes, time, HidppTimings.Default, DefaultListenSlice, softwareId)
     {
     }
 
-    internal LogitechDpiWatcher(IHidBackend hid, IDeviceChangeSource? changes, TimeProvider? time, HidppTimings timings, TimeSpan listenSlice)
+    internal LogitechDpiWatcher(IHidBackend hid, IDeviceChangeSource? changes, TimeProvider? time, HidppTimings timings,
+        TimeSpan listenSlice, byte softwareId = AppSoftwareId)
     {
+        // 0 marks unsolicited reports, and the id is the low nibble of the address byte.
+        ArgumentOutOfRangeException.ThrowIfZero(softwareId);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(softwareId, (byte)0x0F);
+        ArgumentOutOfRangeException.ThrowIfEqual(softwareId, LogitechBatteryProvider.SoftwareId);
+        _softwareId = softwareId;
         _hid = hid;
         _changes = changes;
         _time = time ?? TimeProvider.System;
@@ -374,7 +390,7 @@ public sealed class LogitechDpiWatcher : IDisposable
         // IRoot getFeature: the index of the feature, 0 when the device does not have it.
         private byte FeatureIndex(byte index, ushort featureId)
         {
-            var featureIndex = Optional(HidppProtocol.GetFeature(index, featureId, SoftwareId)) is { } reply
+            var featureIndex = Optional(HidppProtocol.GetFeature(index, featureId, _owner._softwareId)) is { } reply
                 ? HidppProtocol.ParseFeatureInfo(reply).Index
                 : (byte)0;
             if (featureIndex >= 0x80) throw new LookupFailure($"feature 0x{featureId:X4} reported at invalid index 0x{featureIndex:X2}");
@@ -384,7 +400,7 @@ public sealed class LogitechDpiWatcher : IDisposable
         // FEATURE_SET getFeatureId(index) must name the feature getFeature gave that index.
         private void Confirm(byte index, byte featureIndex, ushort featureId)
         {
-            var reply = Optional(HidppProtocol.GetFeatureId(index, FeatureSetIndex, featureIndex, SoftwareId));
+            var reply = Optional(HidppProtocol.GetFeatureId(index, FeatureSetIndex, featureIndex, _owner._softwareId));
             if (reply is null || HidppProtocol.ParseFeatureId(reply) != featureId)
                 throw new LookupFailure($"getFeatureId(0x{featureIndex:X2}) does not confirm feature 0x{featureId:X4}");
         }
@@ -449,8 +465,8 @@ public sealed class LogitechDpiWatcher : IDisposable
             }
         }
 
-        private static byte[] Request(byte index, byte featureIndex, int function, byte p0 = 0) =>
-            HidppProtocol.FeatureRequest(index, featureIndex, function, SoftwareId, p0);
+        private byte[] Request(byte index, byte featureIndex, int function, byte p0 = 0) =>
+            HidppProtocol.FeatureRequest(index, featureIndex, function, _owner._softwareId, p0);
     }
 
     /// <param name="DpiIndex">Where 0x2202 is; 0 when the device has none, null until a lookup succeeds.</param>
