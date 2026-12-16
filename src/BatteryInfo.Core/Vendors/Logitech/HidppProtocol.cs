@@ -2,7 +2,7 @@ using BatteryInfo.Core.Model;
 
 namespace BatteryInfo.Core.Vendors.Logitech;
 
-/// <summary>HID++ feature ids this app looks up (docs/protocols/logitech.md §6, §7, §9).</summary>
+/// <summary>HID++ feature ids this app looks up (docs/protocols/logitech.md §6, §7, §9, §12).</summary>
 public static class HidppFeature
 {
     public const ushort Root = 0x0000;
@@ -13,6 +13,9 @@ public static class HidppFeature
     public const ushort BatteryVoltage = 0x1001;
     public const ushort UnifiedBattery = 0x1004;
     public const ushort WirelessDeviceStatus = 0x1D4B;
+
+    /// <summary>EXTENDED_ADJUSTABLE_DPI: only its event is read; none of its functions is ever sent.</summary>
+    public const ushort ExtendedAdjustableDpi = 0x2202;
     public const ushort AdcMeasurement = 0x1F20;
 }
 
@@ -43,6 +46,9 @@ public readonly record struct HidppPairingInfo(ushort Wpid, byte Kind);
 
 /// <summary>DEVICE_FW_INFO (0x0003) getDeviceInfo.</summary>
 public readonly record struct HidppDeviceIds(uint UnitId, ushort? Wpid, ushort? UsbPid);
+
+/// <summary>EXTENDED_ADJUSTABLE_DPI (0x2202) event 0: the DPI a sensor switched to.</summary>
+public readonly record struct HidppDpi(int Sensor, int DpiX, int DpiY);
 
 /// <summary>A decoded battery value. <see cref="Approximate"/> is set when the percent is derived from a voltage or a
 /// coarse level rather than reported by the device.</summary>
@@ -263,6 +269,23 @@ public static class HidppProtocol
         wirelessStatusIndex != 0
         && TryParseFeatureEvent(report, out _, out var featureIndex, out var eventNumber)
         && featureIndex == wirelessStatusIndex && eventNumber == 0 && report[4] == 0x01;
+
+    /// <summary>EXTENDED_ADJUSTABLE_DPI (0x2202) event 0 (§12), which the mouse sends unsolicited when its DPI button
+    /// changes the setting: <c>11 dev FI 00 sensor xHi xLo yHi yLo r5</c>. r5 (02 on the PRO X2 SUPERSTRIKE) is probably
+    /// the lift-off distance and is not read. A Y of 0 is taken to mean the sensor has one DPI for both axes (assumed, not
+    /// seen). Only a long report at the index 0x2202 was resolved at counts.</summary>
+    public static bool TryParseDpiEvent(ReadOnlySpan<byte> report, byte dpiFeatureIndex, out HidppDpi dpi)
+    {
+        dpi = default;
+        if (dpiFeatureIndex == 0 || report.Length < LongLength || report[0] != LongReportId) return false;
+        if (!TryParseFeatureEvent(report, out _, out var featureIndex, out var eventNumber)
+            || featureIndex != dpiFeatureIndex || eventNumber != 0) return false;
+        var x = report[5] << 8 | report[6];
+        var y = report[7] << 8 | report[8];
+        if (x == 0) return false;
+        dpi = new HidppDpi(report[4], x, y == 0 ? x : y);
+        return true;
+    }
 
     // Battery features (§7). Every decoder takes the whole reply report; r0 is byte 4.
 
