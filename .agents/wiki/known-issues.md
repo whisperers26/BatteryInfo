@@ -56,11 +56,19 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
     stacked, hovering a card (pauses it) and clicking it (opens the flyout); the hover and stack timing are
     unit-tested only;
   - the notification sound on an alert from the installed app (the demo never plays one);
-  - the status popup with the taskbar showing: the owner's taskbar auto-hides, so the work area is the whole
-    screen and the popup sits 24 DIP above the screen's bottom, while the taskbar, when it slides in, is 48 DIP
-    tall (SHAppBarMessage, 2026-12-16). A Caps Lock or DPI press with the taskbar out may put the popup under
-    or across it; the alert cards keep clear of it, as they are placed from the taskbar's rectangle. Not checked
-    whether this happens or how the Windows volume flyout handles an auto-hiding taskbar;
+  - the status popup with an auto-hiding taskbar sliding in or out. The popup keeps clear of the part of a bottom
+    taskbar that is on screen (its window rectangle, Shell_TrayWnd or Shell_SecondaryTrayWnd, cut to the monitor)
+    and looks again every 50 ms while it shows. Seen on 2026-12-16 with the owner's taskbar hidden only: the
+    primary taskbar window at (0,2158)-(3840,2254) left a 2 px strip, the demo popup's window went to
+    (1728,1982)-(2112,2134), its bottom 24 px (12 DIP) above the strip and the card inside it 24 DIP above it; the
+    computed limit on the second monitor was 1438 (its strip). Not seen: the popup rising while the taskbar slides in and dropping when it
+    hides (unit-tested on measured rectangles only), a taskbar on another edge, and how the Windows volume flyout
+    handles an auto-hiding taskbar;
+  - monitors stacked one above the other: the status popup tells a taskbar apart by its rectangle only (wider than
+    tall, reaching the monitor's bottom edge), so an auto-hiding taskbar on the top edge of the lower monitor, hidden
+    and pushed up into the upper one, counts as the upper monitor's bottom taskbar there and lifts the popup by about
+    a taskbar's height. The owner's monitors are side by side. Telling them apart needs each taskbar's edge and
+    monitor (for example `ABM_GETAUTOHIDEBAREX` per monitor and edge);
   - the second monitor (2560x1440, left of the primary), a taskbar on the left, top or right, and monitors with
     different scales, where placement is unit-tested only;
   - full-screen games (exclusive full screen may hide topmost windows), Remote Desktop, the lock screen and an

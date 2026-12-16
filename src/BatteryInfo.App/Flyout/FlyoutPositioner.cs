@@ -19,7 +19,7 @@ internal static class FlyoutPositioner
 
         var (edge, taskbar) = ScreenInfo.FindTaskbar();
         if (ScreenInfo.MonitorOf(taskbar) is not { } monitor) return;
-        var (work, scale) = monitor;
+        var (_, work, scale) = monitor;
 
         // WPF sizes are in DIPs of the monitor the window ends up on.
         window.MaxHeight = Math.Max(200, work.Height / scale - 2 * MarginDip);
