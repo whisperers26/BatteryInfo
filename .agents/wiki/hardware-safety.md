@@ -35,13 +35,14 @@ Everything not in this table is refused by the vendor's `ICommandPolicy` before 
 ## Listening
 
 - The Logitech DPI watcher keeps both HID++ collections of every receiver and wired mouse open (shared, never
-  exclusive) for as long as the app runs, and only reads them. On a mouse's first feature event it sends IRoot
-  getFeature, FEATURE_SET getFeatureId and the DEVICE_NAME reads with software id 0x0E (0x09 from `batteryinfo
-  watch`; the battery provider uses 0x0C) and, without a name, the receiver's B5/2n read. That register read carries
-  no software id, so a 0x8F error the receiver gives the provider's B5 read can be taken for the watcher's (the mouse
-  is then named from nothing better than "Logitech mouse"). Nothing goes to EXTENDED_ADJUSTABLE_DPI (0x2202) or
-  ONBOARD_PROFILES (0x8100); never add their functions to the allow-list, since 0x2202 has DPI setters and several
-  0x8100 functions write profiles or the onboard mode.
+  exclusive) while **DPI change notifications** is on (turning it off closes them), and only reads them. On a
+  mouse's first feature event it sends IRoot getFeature, FEATURE_SET getFeatureId and the DEVICE_NAME reads with
+  software id 0x0E (0x09 from `batteryinfo watch`; the battery provider uses 0x0C) and, without a name, the
+  receiver's B5/2n read. That register read carries no software id, so a 0x8F error the receiver gives the
+  provider's B5 read can be taken for the watcher's (the mouse is then named from nothing better than "Logitech
+  mouse"). Nothing goes to EXTENDED_ADJUSTABLE_DPI (0x2202) or ONBOARD_PROFILES (0x8100); never add their
+  functions to the allow-list, since 0x2202 has DPI setters and several 0x8100 functions write profiles or the
+  onboard mode.
 
 ## Never
 
