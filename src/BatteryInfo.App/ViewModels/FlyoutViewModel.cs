@@ -24,6 +24,7 @@ public sealed class FlyoutViewModel : ObservableObject
     private bool _isRefreshing;
     private int _threshold;
     private bool _notificationsEnabled;
+    private bool _capsLockNotifications;
     private bool _startWithWindows;
     private bool _isOpen;
     private bool _autoUpdate;
@@ -37,6 +38,7 @@ public sealed class FlyoutViewModel : ObservableObject
         _services = services;
         _threshold = settings.LowBatteryThreshold;
         _notificationsEnabled = settings.NotificationsEnabled;
+        _capsLockNotifications = settings.CapsLockNotifications;
         _startWithWindows = services.IsStartWithWindowsEnabled();
         _autoUpdate = settings.AutoUpdate;
         _trayShowsLevel = settings.TrayShowsLevel;
@@ -89,6 +91,16 @@ public sealed class FlyoutViewModel : ObservableObject
         set
         {
             if (SetProperty(ref _notificationsEnabled, value)) _services.SetNotificationsEnabled(value);
+        }
+    }
+
+    /// <summary>Switching Caps Lock on or off shows a short, silent toast.</summary>
+    public bool CapsLockNotifications
+    {
+        get => _capsLockNotifications;
+        set
+        {
+            if (SetProperty(ref _capsLockNotifications, value)) _services.SetCapsLockNotifications(value);
         }
     }
 

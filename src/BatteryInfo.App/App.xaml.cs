@@ -347,6 +347,9 @@ public partial class App : Application, IFlyoutServices
         UpdateSettings(_settings with { NotificationsEnabled = enabled });
     }
 
+    void IFlyoutServices.SetCapsLockNotifications(bool enabled) =>
+        UpdateSettings(_settings with { CapsLockNotifications = enabled });
+
     private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
     {
         if (e.Mode != PowerModes.Resume || _monitor is not { } monitor) return;
