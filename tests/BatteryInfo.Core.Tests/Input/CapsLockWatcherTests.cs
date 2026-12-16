@@ -130,7 +130,10 @@ public sealed class CapsLockWatcherTests : IDisposable
             _isOn = true;
             Poll();
 
-            Assert.Single(lines, l => l.Contains("input desktop gone", StringComparison.Ordinal));
+            // Other tests log on other threads meanwhile, so read a copy taken under the lock.
+            string[] seen;
+            lock (lines) seen = [.. lines];
+            Assert.Single(seen, l => l.Contains("input desktop gone", StringComparison.Ordinal));
             Assert.Equal([true], _changes);
         }
         finally
