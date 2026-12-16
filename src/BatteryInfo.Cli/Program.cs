@@ -189,7 +189,7 @@ internal static class Program
             lock (gate)
             {
                 changes++;
-                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusToastText.CapsLockTitle(isOn)}");
+                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusPopupText.CapsLockTitle(isOn)}");
             }
         };
         // Its own software id, so it can run beside the tray app's watcher.
@@ -199,7 +199,7 @@ internal static class Program
             lock (gate)
             {
                 changes++;
-                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusToastText.DpiTitle(change.DpiX, change.DpiY)} ({change.DeviceName})");
+                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusPopupText.DpiTitle(change.DpiX, change.DpiY)} ({change.DeviceName})");
             }
         };
         capsLock.Start();

@@ -3,7 +3,7 @@ using System.Globalization;
 namespace BatteryInfo.Core.Presentation;
 
 /// <summary>What the status popups say.</summary>
-public static class StatusToastText
+public static class StatusPopupText
 {
     public static string CapsLockTitle(bool isOn) => isOn ? "Caps Lock on" : "Caps Lock off";
 

@@ -180,7 +180,7 @@ public partial class App : Application, IFlyoutServices
     private void ShowCapsLock(bool isOn)
     {
         if (!_settings.CapsLockNotifications) return;
-        _popups?.ShowStatus(new StatusMessage(StatusIcon.Keyboard, StatusToastText.CapsLockTitle(isOn)));
+        _popups?.ShowStatus(new StatusMessage(StatusIcon.Keyboard, StatusPopupText.CapsLockTitle(isOn)));
     }
 
     // Not in the demo, which touches no device, and only while its switch is on, so turning it off also closes the
@@ -206,7 +206,7 @@ public partial class App : Application, IFlyoutServices
     private void ShowDpi(DpiChange change)
     {
         if (!_settings.DpiNotifications) return;
-        _popups?.ShowStatus(new StatusMessage(StatusIcon.Mouse, StatusToastText.DpiTitle(change.DpiX, change.DpiY), change.DeviceName));
+        _popups?.ShowStatus(new StatusMessage(StatusIcon.Mouse, StatusPopupText.DpiTitle(change.DpiX, change.DpiY), change.DeviceName));
     }
 
     // Updates come from this repository's GitHub releases. A local build (not installed through Setup.exe) reports
