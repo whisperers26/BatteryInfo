@@ -204,7 +204,10 @@ Each provider follows its protocol file. Summary of behaviour the app depends on
   inline. Clicking a row expands a 7-day history chart (per component). Footer: last refresh
   time, refresh button, low-battery threshold, start-with-Windows toggle.
 - Opening the flyout triggers a refresh when data is older than 30 s.
-- Low-battery notifications use `NotifyIcon.ShowBalloonTip`, which Windows 11 shows as a toast.
+- Notifications are BatteryInfo's own windows, not Windows toasts or tray balloons. Low-battery, update-ready
+  and sandbox alerts are cards in the notification-area corner (newest by the taskbar, at most three) that
+  last Windows' notification time (`SPI_GETMESSAGEDURATION`) and are not kept in Notification Center.
+  Caps Lock and DPI changes use one short status popup at the bottom centre that the newest change replaces.
 - Start with Windows: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\BatteryInfo`
   = `"<exe>" --tray`; the registry value is the source of truth for the toggle.
 
@@ -220,8 +223,8 @@ Everything lives under `%LOCALAPPDATA%\BatteryInfo\`:
   seen devices show as Offline with their last value. Earbuds read both per bud and through
   Windows' single HFP value are seeded from whichever of the two was written last.
 - `low-battery-alerts.json`: the components whose low-battery alert has fired and not re-armed
-  since, saved when that set changes and restored at start-up, so a restart does not repeat a
-  toast. `--demo` keeps none.
+  since, saved when that set changes and restored at start-up, so a restart does not repeat an
+  alert. `--demo` keeps none.
 - `logs\batteryinfo-yyyyMMdd.log`: errors and state changes; HID/SPP frames only when tracing is
   on. Logs older than 7 days are deleted.
 

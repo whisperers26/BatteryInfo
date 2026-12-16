@@ -96,7 +96,7 @@ public sealed class FlyoutViewModel : ObservableObject
         }
     }
 
-    /// <summary>Switching Caps Lock on or off shows a short, silent toast.</summary>
+    /// <summary>Switching Caps Lock on or off shows a short, silent popup.</summary>
     public bool CapsLockNotifications
     {
         get => _capsLockNotifications;
@@ -106,7 +106,7 @@ public sealed class FlyoutViewModel : ObservableObject
         }
     }
 
-    /// <summary>A Logitech mouse switching its DPI shows a short, silent toast with the new DPI.</summary>
+    /// <summary>A Logitech mouse switching its DPI shows a short, silent popup with the new DPI.</summary>
     public bool DpiNotifications
     {
         get => _dpiNotifications;
@@ -124,6 +124,9 @@ public sealed class FlyoutViewModel : ObservableObject
     }
 
     public RelayCommand ToggleSettingsCommand { get; }
+
+    /// <summary>Unfolds the settings, where the update action is, for a click on the "update ready" alert.</summary>
+    public void ShowSettings() => SettingsExpanded = true;
 
     public bool AutoUpdate
     {

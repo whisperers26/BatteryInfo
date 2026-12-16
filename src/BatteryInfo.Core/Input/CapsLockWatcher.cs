@@ -9,7 +9,7 @@ namespace BatteryInfo.Core.Input;
 /// <see cref="Start"/> is only remembered, not raised. Events are raised on thread-pool threads.</summary>
 public sealed class CapsLockWatcher : IDisposable
 {
-    /// <summary>Short enough that a toast follows the key press at once; one GetKeyState call costs microseconds.</summary>
+    /// <summary>Short enough that the popup follows the key press at once; one GetKeyState call costs microseconds.</summary>
     public static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
 
     private readonly Func<bool> _readState;

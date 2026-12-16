@@ -40,6 +40,18 @@ public class FlyoutSettingsTests
     }
 
     [Fact]
+    public void The_update_alert_opens_the_settings_and_a_second_one_keeps_them_open()
+    {
+        var flyout = Flyout();
+        flyout.IsOpen = true;
+
+        flyout.ShowSettings();
+        flyout.ShowSettings();
+
+        Assert.True(flyout.SettingsExpanded);
+    }
+
+    [Fact]
     public void Expanding_notifies_the_view()
     {
         var flyout = Flyout();

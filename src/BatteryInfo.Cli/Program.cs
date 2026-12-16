@@ -166,8 +166,8 @@ internal static class Program
         return 0;
     }
 
-    // What the tray app would toast, printed instead. It reads only Caps Lock's toggle state, never other keys, and
-    // listens to Logitech receivers, sending nothing but the feature lookups of a mouse's first DPI event.
+    // What the tray app's status popup would say, printed instead. It reads only Caps Lock's toggle state, never other
+    // keys, and listens to Logitech receivers, sending nothing but the feature lookups of a mouse's first DPI event.
     private static async Task<int> Watch(string[] options)
     {
         var trace = options.Contains("--trace");
@@ -189,7 +189,7 @@ internal static class Program
             lock (gate)
             {
                 changes++;
-                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusToastText.CapsLockTitle(isOn)}");
+                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusPopupText.CapsLockTitle(isOn)}");
             }
         };
         // Its own software id, so it can run beside the tray app's watcher.
@@ -199,7 +199,7 @@ internal static class Program
             lock (gate)
             {
                 changes++;
-                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusToastText.DpiTitle(change.DpiX, change.DpiY)} ({change.DeviceName})");
+                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusPopupText.DpiTitle(change.DpiX, change.DpiY)} ({change.DeviceName})");
             }
         };
         capsLock.Start();

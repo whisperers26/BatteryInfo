@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using BatteryInfo.App.Demo;
 using BatteryInfo.App.Flyout;
 using BatteryInfo.App.Interop;
+using BatteryInfo.App.Notifications;
 using BatteryInfo.App.Services;
 using BatteryInfo.App.Tray;
 using BatteryInfo.App.ViewModels;
@@ -14,12 +15,12 @@ using BatteryInfo.Core.Diagnostics;
 using BatteryInfo.Core.History;
 using BatteryInfo.Core.Input;
 using BatteryInfo.Core.Monitoring;
+using BatteryInfo.Core.Notifications;
 using BatteryInfo.Core.Presentation;
 using BatteryInfo.Core.Settings;
 using BatteryInfo.Core.Updates;
 using BatteryInfo.Core.Vendors.Logitech;
 using Microsoft.Win32;
-using Velopack.Locators;
 
 namespace BatteryInfo.App;
 
@@ -44,7 +45,7 @@ public partial class App : Application, IFlyoutServices
     private FlyoutViewModel? _flyoutViewModel;
     private FlyoutWindow? _flyout;
     private LowBatteryNotifier? _notifier;
-    private ToastSender? _toasts;
+    private PopupNotifications? _popups;
     private CapsLockWatcher? _capsLock;
     private LogitechDpiWatcher? _dpi;
     private Updater? _updater;
@@ -128,12 +129,14 @@ public partial class App : Application, IFlyoutServices
             startWithWindows.Toggle();
             _flyoutViewModel?.ReloadStartWithWindows();
         };
-        // The demo keeps no alerts across runs: its mouse is always low, and a kept alert would hide the toast the
+        // The demo never plays a sound: it is run by hand and from agent shells, which must stay muted.
+        _popups = new PopupNotifications(Dispatcher, _time, playSound: !_options.Demo);
+        _popups.AlertClicked += (_, message) => ShowFlyoutFor(message);
+        var popups = _popups;
+        // The demo keeps no alerts across runs: its mouse is always low, and a kept alert would hide the card the
         // demo is meant to show.
         var alertStore = _options.Demo ? null : new LowBatteryAlertStore(Path.Combine(root, "low-battery-alerts.json"));
-        var toasts = new ToastSender(ToastAppId(), _tray.ShowWarning, _tray.ShowSilentInfo);
-        _toasts = toasts;
-        _notifier = new LowBatteryNotifier(toasts.Show, alertStore)
+        _notifier = new LowBatteryNotifier((title, text) => popups.ShowAlert(new AlertMessage(title, text)), alertStore)
         {
             Threshold = _settings.LowBatteryThreshold,
             Enabled = _settings.NotificationsEnabled,
@@ -162,7 +165,7 @@ public partial class App : Application, IFlyoutServices
     {
         if (_options.Demo || RedirectedInstall.Current() is not { } package) return;
         Log.Warn($"Running inside the {package} package's container: Windows cannot see this copy");
-        _tray?.ShowWarning(RedirectedInstall.Title, RedirectedInstall.Message(package));
+        _popups?.ShowAlert(new AlertMessage(RedirectedInstall.Title, RedirectedInstall.Message(package)));
     }
 
     // Also in the demo: it reads only the keyboard's Caps Lock state and touches no device.
@@ -176,8 +179,8 @@ public partial class App : Application, IFlyoutServices
 
     private void ShowCapsLock(bool isOn)
     {
-        if (!_settings.CapsLockNotifications || _tray is null) return;
-        _toasts?.ShowStatus(StatusToastText.CapsLockTag, StatusToastText.CapsLockTitle(isOn));
+        if (!_settings.CapsLockNotifications) return;
+        _popups?.ShowStatus(new StatusMessage(StatusIcon.Keyboard, StatusPopupText.CapsLockTitle(isOn)));
     }
 
     // Not in the demo, which touches no device, and only while its switch is on, so turning it off also closes the
@@ -202,24 +205,20 @@ public partial class App : Application, IFlyoutServices
 
     private void ShowDpi(DpiChange change)
     {
-        if (!_settings.DpiNotifications || _tray is null) return;
-        _toasts?.ShowStatus(StatusToastText.DpiTag, StatusToastText.DpiTitle(change.DpiX, change.DpiY), change.DeviceName);
+        if (!_settings.DpiNotifications) return;
+        _popups?.ShowStatus(new StatusMessage(StatusIcon.Mouse, StatusPopupText.DpiTitle(change.DpiX, change.DpiY), change.DeviceName));
     }
 
     // Updates come from this repository's GitHub releases. A local build (not installed through Setup.exe) reports
     // updates as unavailable.
-    /// <summary>The app id Setup.exe put on the Start menu shortcut ("velopack." and the package id), which toasts
-    /// must be sent under; null for a copy that was not installed, such as a dotnet run.</summary>
-    private static string? ToastAppId() =>
-        VelopackLocator.IsCurrentSet && VelopackLocator.Current.AppId is { Length: > 0 } appId ? "velopack." + appId : null;
-
     private void StartUpdater()
     {
         var updater = new Updater(new VelopackUpdateBackend(), _time) { Automatic = _settings.AutoUpdate };
         _updater = updater;
         updater.StatusChanged += (_, status) => Dispatcher.BeginInvoke(() => ApplyUpdateStatus(status));
         updater.UpdateReady += (_, version) =>
-            Dispatcher.BeginInvoke(() => _tray?.ShowInfo(UpdateText.ReadyTitle, UpdateText.ReadyMessage(version)));
+            Dispatcher.BeginInvoke(() => _popups?.ShowAlert(new AlertMessage(UpdateText.ReadyTitle, UpdateText.ReadyMessage(version),
+                OpensSettings: true)));
         // The installer waits for this process to exit: shut down cleanly so the tray icon goes away.
         updater.ExitRequested += (_, _) => Dispatcher.BeginInvoke(() => Shutdown());
         if (_tray is not null) _tray.UpdateClicked += (_, _) => RunUpdateAction();
@@ -243,12 +242,14 @@ public partial class App : Application, IFlyoutServices
     protected override void OnExit(ExitEventArgs e)
     {
         _updater?.Dispose();
-        // Stop the inputs first, so no late snapshot, key or DPI toast reaches a disposed tray icon.
+        // Stop the inputs first, so no late snapshot, key or DPI change reaches a closed popup or a disposed tray icon.
         _capsLock?.Dispose();
         _dpi?.Dispose();
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         if (_monitor is not null) _monitor.SnapshotChanged -= OnSnapshotChanged;
         _flyout?.CloseForExit();
+        _popups?.Dispose();
+        _popups = null;
         _tray?.Dispose();
         _tray = null;
         if (_monitor is { } monitor)
@@ -338,6 +339,13 @@ public partial class App : Application, IFlyoutServices
         {
             _flyoutViewModel.RefreshCommand.Execute(null);
         }
+    }
+
+    // A click on an alert card opens the flyout, with the settings unfolded when the alert's action is there.
+    private void ShowFlyoutFor(AlertMessage alert)
+    {
+        ShowFlyout();
+        if (alert.OpensSettings) _flyoutViewModel?.ShowSettings();
     }
 
     private void UpdateSettings(AppSettings settings)

@@ -14,7 +14,7 @@ internal static class RedirectedInstall
     public const string Title = "BatteryInfo is installed in a sandbox";
     private const string PackagesFolder = @"\AppData\Local\Packages\";
 
-    /// <summary>The toast text; <paramref name="package"/> is a package folder name such as "Claude_pzs8sxrjxfjjc".</summary>
+    /// <summary>The alert text; <paramref name="package"/> is a package folder name such as "Claude_pzs8sxrjxfjjc".</summary>
     public static string Message(string package) =>
         $"This copy runs inside the {package.Split('_')[0]} app's container, so Windows cannot see it: its Start menu shortcut, " +
         "Start with Windows and uninstall do not work. Download BatteryInfoApp-win-Setup.exe and run it from Explorer.";

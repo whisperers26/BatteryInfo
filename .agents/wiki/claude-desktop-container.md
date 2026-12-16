@@ -21,7 +21,7 @@ a stale sandboxed copy still shadows it for anything started from the agent shel
 Inside the sandbox everything looks normal. That is how the owner's first install ended up only inside
 it, updates included: its files and its Run and uninstall entries were sandboxed, but its shortcuts were
 real, so the Start menu and desktop showed a blank icon for an exe Windows could not find. A sandboxed copy now
-shows an "installed in a sandbox" toast when it starts.
+shows an "installed in a sandbox" alert card when it starts.
 
 ## Rules
 

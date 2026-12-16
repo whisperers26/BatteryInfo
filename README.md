@@ -58,20 +58,16 @@ of that build first. A local build does not update itself.
   their 7-day chart shows only the left, right and case values, so it has a gap for that time.
 - The gear button next to refresh opens the settings; they fold away again whenever the flyout closes. They set
   the low-battery alert level (10-30 %) and turn the alerts on or off. An alert fires once per discharge, when a
-  device that is not charging reaches the level, as a Windows notification that stays in Notification Center
-  (Win+N) until you dismiss it, so a banner hidden by Do Not Disturb is not lost. **Show first device's level in
+  device that is not charging reaches the level (see Notifications below). **Show first device's level in
   tray** fills the tray battery to the level of the first device in the list that has a live value (with a bolt
   while it charges, and red at or below the alert level while it does not); off (the default), the tray battery
   is always full. For earbuds that is the lower earbud: the case counts only when neither earbud has a value,
   though it still raises its own low-battery alert.
-- Switching Caps Lock on or off shows a short, silent notification, "Caps Lock on" or "Caps Lock off". In the copy
-  Setup.exe installs, each one replaces the last and leaves Notification Center after about 15 seconds, so they do
-  not pile up. A local build (`publish.ps1`) shows a silent tray balloon instead, which Windows removes from
-  Notification Center once it closes.
-  **Caps Lock notifications** in the settings turns them off. The app only checks whether Caps Lock is on,
+- Switching Caps Lock on or off shows a short, silent popup, "Caps Lock on" or "Caps Lock off" (see Notifications
+  below). **Caps Lock notifications** in the settings turns them off. The app only checks whether Caps Lock is on,
   ten times a second; it never sees what you type.
-- Switching a Logitech mouse's DPI (with its DPI button) shows the same kind of short, silent notification with the
-  new DPI, such as "1600 DPI", and the mouse's name. **DPI change notifications** in the settings turns them off, and
+- Switching a Logitech mouse's DPI (with its DPI button) shows the same short, silent popup with the new DPI, such
+  as "1600 DPI", and the mouse's name. **DPI change notifications** in the settings turns them off, and
   with them off the app stops listening and closes the receiver. The app only listens for the notice the mouse sends
   by itself and never changes a mouse setting. Tested with the PRO X2
   SUPERSTRIKE on its LIGHTSPEED receiver; a mouse without Logitech's extended DPI feature shows nothing.
@@ -79,7 +75,8 @@ of that build first. A local build does not update itself.
   `%LOCALAPPDATA%\BatteryInfo`. The alerts are kept so that restarting the app does not repeat them.
 - Updates come from this repository's releases. With **Update automatically** on (the default), the app
   checks a minute after it starts and every six hours, downloads a new version in the background and installs
-  it the next time it starts; a notification says when one is ready. **Check for updates** in the flyout's settings or
+  it the next time it starts; an alert says when one is ready, and clicking it opens the settings with
+  **Restart to update**. **Check for updates** in the flyout's settings or
   the tray menu checks now, and **Restart to update** installs a downloaded version right away.
 - AirPods and Beats show what they broadcast to nearby Apple devices, so their levels come in 10 % steps: "≈80 %"
   means 80-89 %, and the row says "In 10 % steps". The app only listens, with Bluetooth on, and sends them nothing.
@@ -98,6 +95,23 @@ of that build first. A local build does not update itself.
   use. An earbud in its closed case shows "–" (Windows keeps its last level, which would be stale).
 - `BatteryInfo.exe --demo` shows sample devices in every state; `--theme=light|dark` overrides the Windows theme.
 - In the demo, Start with Windows only flips the switch: it is not saved and does not change what starts at sign-in.
+- The demo's alerts make no sound.
+
+### Notifications
+
+BatteryInfo shows its notifications in its own small windows, not as Windows notifications. None of them takes the
+focus from what you are typing in.
+
+- **Status popups** (Caps Lock, DPI) appear centred near the bottom of the screen the pointer is on, like the
+  Windows volume popup, for 1.5 seconds, then fade. They are silent, and clicks go through them. A new one replaces
+  the one on screen at once, however fast you press, so it always shows the latest state.
+- **Alerts** (low battery, update ready, and the sandbox warning) appear as cards in the corner by the notification
+  area, with Windows' notification sound, for as long as Windows shows its own notifications (Settings >
+  Accessibility > Visual effects > **Dismiss notifications after this amount of time**, 5 seconds by default).
+  Pointing at a card keeps it until you move away; clicking it opens the flyout, and its × closes it. Up to three
+  stack up, newest nearest the taskbar.
+- They are not kept in Notification Center (Win+N), and Do not disturb does not hold them back: an alert missed
+  while you were away is gone, though the flyout still shows each device's level.
 
 ## Command line
 
