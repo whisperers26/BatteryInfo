@@ -133,12 +133,13 @@ public partial class App : Application, IFlyoutServices
         };
         // The demo never plays a sound: it is run by hand and from agent shells, which must stay muted.
         _popups = new PopupNotifications(Dispatcher, _time, playSound: !_options.Demo);
-        // The demo keeps no alerts across runs: its mouse is always low, and a kept alert would hide the toast the
+        var popups = _popups;
+        // The demo keeps no alerts across runs: its mouse is always low, and a kept alert would hide the card the
         // demo is meant to show.
         var alertStore = _options.Demo ? null : new LowBatteryAlertStore(Path.Combine(root, "low-battery-alerts.json"));
         var toasts = new ToastSender(ToastAppId(), _tray.ShowWarning, _tray.ShowSilentInfo);
         _toasts = toasts;
-        _notifier = new LowBatteryNotifier(toasts.Show, alertStore)
+        _notifier = new LowBatteryNotifier((title, text) => popups.ShowAlert(new AlertMessage(title, text)), alertStore)
         {
             Threshold = _settings.LowBatteryThreshold,
             Enabled = _settings.NotificationsEnabled,
@@ -167,7 +168,7 @@ public partial class App : Application, IFlyoutServices
     {
         if (_options.Demo || RedirectedInstall.Current() is not { } package) return;
         Log.Warn($"Running inside the {package} package's container: Windows cannot see this copy");
-        _tray?.ShowWarning(RedirectedInstall.Title, RedirectedInstall.Message(package));
+        _popups?.ShowAlert(new AlertMessage(RedirectedInstall.Title, RedirectedInstall.Message(package)));
     }
 
     // Also in the demo: it reads only the keyboard's Caps Lock state and touches no device.
@@ -224,7 +225,8 @@ public partial class App : Application, IFlyoutServices
         _updater = updater;
         updater.StatusChanged += (_, status) => Dispatcher.BeginInvoke(() => ApplyUpdateStatus(status));
         updater.UpdateReady += (_, version) =>
-            Dispatcher.BeginInvoke(() => _tray?.ShowInfo(UpdateText.ReadyTitle, UpdateText.ReadyMessage(version)));
+            Dispatcher.BeginInvoke(() => _popups?.ShowAlert(new AlertMessage(UpdateText.ReadyTitle, UpdateText.ReadyMessage(version),
+                OpensSettings: true)));
         // The installer waits for this process to exit: shut down cleanly so the tray icon goes away.
         updater.ExitRequested += (_, _) => Dispatcher.BeginInvoke(() => Shutdown());
         if (_tray is not null) _tray.UpdateClicked += (_, _) => RunUpdateAction();

@@ -4,22 +4,23 @@ using BatteryInfo.Core.Presentation;
 
 namespace BatteryInfo.App.Services;
 
-/// <summary>Runs the low-battery policy on every snapshot and shows one toast for whatever just became low. The
+/// <summary>Runs the low-battery policy on every snapshot and shows one alert for whatever just became low. The
 /// policy keeps running while notifications are off, so turning them back on does not replay old alerts.</summary>
 internal sealed class LowBatteryNotifier
 {
     public const string Title = "Low battery";
 
     private readonly LowBatteryPolicy _policy = new();
-    private readonly Action<string, string> _showToast;
+    private readonly Action<string, string> _showAlert;
     private readonly LowBatteryAlertStore? _alertStore;
     private IReadOnlySet<string> _saved;
 
-    /// <param name="alertStore">Keeps the alerted components across restarts, so a restart does not repeat a toast
+    /// <param name="showAlert">Shows an alert card with a title and text.</param>
+    /// <param name="alertStore">Keeps the alerted components across restarts, so a restart does not repeat an alert
     /// already shown. Without one they are kept in memory only.</param>
-    public LowBatteryNotifier(Action<string, string> showToast, LowBatteryAlertStore? alertStore)
+    public LowBatteryNotifier(Action<string, string> showAlert, LowBatteryAlertStore? alertStore)
     {
-        _showToast = showToast;
+        _showAlert = showAlert;
         _alertStore = alertStore;
         if (alertStore is not null) _policy.Restore(alertStore.Load());
         _saved = _policy.Alerted;
@@ -41,7 +42,7 @@ internal sealed class LowBatteryNotifier
 
         var messages = alerts.Select(DeviceText.LowBatteryMessage).ToList();
         foreach (var message in messages) Log.Info($"{Title}: {message}{(Enabled ? "" : " (notifications are off)")}");
-        if (Enabled) _showToast(Title, string.Join('\n', messages));
+        if (Enabled) _showAlert(Title, string.Join('\n', messages));
     }
 
     private void SaveAlertedIfChanged()
