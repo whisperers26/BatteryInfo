@@ -56,6 +56,11 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
     stacked, hovering a card (pauses it) and clicking it (opens the flyout); the hover and stack timing are
     unit-tested only;
   - the notification sound on an alert from the installed app (the demo never plays one);
+  - the status popup with the taskbar showing: the owner's taskbar auto-hides, so the work area is the whole
+    screen and the popup sits 24 DIP above the screen's bottom, while the taskbar, when it slides in, is 48 DIP
+    tall (SHAppBarMessage, 2026-12-16). A Caps Lock or DPI press with the taskbar out may put the popup under
+    or across it; the alert cards keep clear of it, as they are placed from the taskbar's rectangle. Not checked
+    whether this happens or how the Windows volume flyout handles an auto-hiding taskbar;
   - the second monitor (2560x1440, left of the primary), a taskbar on the left, top or right, and monitors with
     different scales, where placement is unit-tested only;
   - full-screen games (exclusive full screen may hide topmost windows), Remote Desktop, the lock screen and an
