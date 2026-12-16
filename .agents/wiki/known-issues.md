@@ -46,21 +46,26 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
   by a non-elevated launch. Tested on objects given an elevated token's access rules, not on a real
   elevated copy.
 - **Sandbox warning**: the final-path check was run by hand on a sandboxed install (it resolves into the
-  Claude package's LocalCache) and is unit-tested; the toast itself has not been seen yet.
-- **Low-battery toasts**: sent under the Start menu shortcut's app id (`velopack.BatteryInfoApp`), falling back
-  to a tray balloon (which Windows deletes from Notification Center once its banner closes) without one. A
-  hand-sent toast under that id stayed in Notification Center; one raised by the app itself has not been seen yet.
-- **Caps Lock toasts**: the watcher was checked live through `batteryinfo watch` (Caps Lock toggled by injected
-  key presses); the silent toast, its replacing the last one and its 15 s expiry have not been seen from the
-  installed app. Not tried: an elevated window in front, the lock screen, Remote Desktop. Without the shortcut's
-  app id (a `publish.ps1` build, dotnet run, demo) the fallback is a tray balloon sent with `NIIF_NOSOUND` through
-  `SilentBalloon`; that Windows 11 keeps it silent, and how it treats a balloon arriving while the last is still
-  up, have not been seen. If WinForms renames `NotifyIcon`'s `_id`/`_window` fields, the balloon gets its sound
-  back (a warning is logged, and `SilentBalloonTests` fails).
-- **Logitech DPI toasts**: the DPI events were captured live from the PRO X2 SUPERSTRIKE on its receiver
+  Claude package's LocalCache) and is unit-tested; its alert card has not been seen yet.
+- **Popups and alert cards** (the app's own windows, which replaced Windows toasts and tray balloons): seen in
+  `--demo` on the owner's PC on 2026-12-16 (dark and light theme, taskbar at the bottom of the 3840x2160 primary):
+  the low-battery card at start in the tray corner, gone after Windows' 5 s; one injected Caps Lock press showing the
+  status popup within 0.4 s; six presses 120 ms apart ending on the last state ("Caps Lock off"); the popup gone
+  2.5 s later; the foreground window unchanged throughout. Not seen yet:
+  - the DPI popup with its second line (the mouse name), the update-ready and sandbox cards, two or three cards
+    stacked, hovering a card (pauses it) and clicking it (opens the flyout); the hover and stack timing are
+    unit-tested only;
+  - the notification sound on an alert from the installed app (the demo never plays one);
+  - the second monitor (2560x1440, left of the primary), a taskbar on the left, top or right, and monitors with
+    different scales, where placement is unit-tested only;
+  - full-screen games (exclusive full screen may hide topmost windows), Remote Desktop, the lock screen and an
+    elevated window in front;
+  - Do not disturb and Focus are not honoured: alerts show and sound anyway, and are not kept in Notification
+    Center, so one missed while away is gone.
+- **Logitech DPI popups**: the DPI events were captured live from the PRO X2 SUPERSTRIKE on its receiver
   (docs/protocols/logitech.md §12), and on 2026-12-16 six presses went through `batteryinfo watch --trace` (software
   id 9): the first press ran the lookup (getFeature 0x2202, FEATURE_SET confirm, name 'PRO X2 SUPERSTRIKE') and every
-  press printed the right DPI (1600, 800, 1200, repeating). The toast itself has not been seen yet. Not seen at all: the mouse on its cable (046D:C0A8, index 0xFF),
+  press printed the right DPI (1600, 800, 1200, repeating). The popup itself has not been seen with the mouse yet. Not seen at all: the mouse on its cable (046D:C0A8, index 0xFF),
   other Logitech mice, mice with only ADJUSTABLE_DPI (0x2201, not read: they show nothing), the meaning of the event's
   last byte r5 (probably lift-off distance), a Y of 0 (taken as one DPI for both axes), and whether the events still
   come while G HUB runs. Holding the HID++ collections open all the time has not been tried beside G HUB or
