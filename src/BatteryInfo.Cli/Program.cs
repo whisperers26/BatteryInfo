@@ -192,7 +192,8 @@ internal static class Program
                 Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusToastText.CapsLockTitle(isOn)}");
             }
         };
-        using var dpi = new LogitechDpiWatcher(changes: new CmDeviceChangeWatcher());
+        // Its own software id, so it can run beside the tray app's watcher.
+        using var dpi = new LogitechDpiWatcher(changes: new CmDeviceChangeWatcher(), softwareId: LogitechDpiWatcher.CliSoftwareId);
         dpi.Changed += (_, change) =>
         {
             lock (gate)
