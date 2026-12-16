@@ -64,8 +64,10 @@ of that build first. A local build does not update itself.
   while it charges, and red at or below the alert level while it does not); off (the default), the tray battery
   is always full. For earbuds that is the lower earbud: the case counts only when neither earbud has a value,
   though it still raises its own low-battery alert.
-- Switching Caps Lock on or off shows a short notification, "Caps Lock on" or "Caps Lock off". It is silent,
-  each one replaces the last, and it leaves Notification Center after about 15 seconds, so they do not pile up.
+- Switching Caps Lock on or off shows a short, silent notification, "Caps Lock on" or "Caps Lock off". In the copy
+  Setup.exe installs, each one replaces the last and leaves Notification Center after about 15 seconds, so they do
+  not pile up. A local build (`publish.ps1`) shows a silent tray balloon instead, which Windows removes from
+  Notification Center once it closes.
   **Caps Lock notifications** in the settings turns them off. The app only checks whether Caps Lock is on,
   ten times a second; it never sees what you type.
 - Settings, history (kept 90 days), logs and the low-battery alerts already shown are in
