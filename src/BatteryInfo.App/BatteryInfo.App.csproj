@@ -27,6 +27,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Also a WPF resource, for the app icon on the alert cards. -->
+    <Resource Include="BatteryInfo.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\BatteryInfo.Core\BatteryInfo.Core.csproj" />
   </ItemGroup>
 
