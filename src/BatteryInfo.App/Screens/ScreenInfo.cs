@@ -4,8 +4,8 @@ using BatteryInfo.Core.Presentation;
 
 namespace BatteryInfo.App.Screens;
 
-/// <summary>A monitor's work area in physical pixels and its scale (effective DPI / 96).</summary>
-internal readonly record struct MonitorArea(PixelRect Work, double Scale);
+/// <summary>A monitor's whole area and work area in physical pixels and its scale (effective DPI / 96).</summary>
+internal readonly record struct MonitorArea(PixelRect Bounds, PixelRect Work, double Scale);
 
 /// <summary>Finds the taskbar and the monitors the app's windows go on, for the flyout and the popups alike.</summary>
 internal static class ScreenInfo
@@ -48,7 +48,7 @@ internal static class ScreenInfo
         var info = new NativeMethods.MonitorInfo { Size = (uint)Marshal.SizeOf<NativeMethods.MonitorInfo>() };
         if (!NativeMethods.GetMonitorInfo(monitor, ref info)) return null;
         var scale = NativeMethods.GetDpiForMonitor(monitor, NativeMethods.MdtEffectiveDpi, out var dpi, out _) == 0 ? dpi / 96.0 : 1.0;
-        return new MonitorArea(FromNative(info.Work), scale);
+        return new MonitorArea(FromNative(info.Monitor), FromNative(info.Work), scale);
     }
 
     private static PixelRect FromNative(NativeMethods.Rect r) => new(r.Left, r.Top, r.Right, r.Bottom);
