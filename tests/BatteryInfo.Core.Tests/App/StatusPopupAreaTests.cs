@@ -89,6 +89,18 @@ public class StatusPopupAreaTests
     }
 
     [Fact]
+    public void A_taskbar_of_a_side_by_side_monitor_of_the_same_height_is_ignored()
+    {
+        var left = new PixelRect(0, 0, 1920, 1080);
+        var right = new PixelRect(1920, 0, 3840, 1080);
+        var leftHidden = new PixelRect(0, 1078, 1920, 1126);
+        var rightNormal = new PixelRect(1920, 1032, 3840, 1080);
+
+        Assert.Equal(left with { Bottom = 1078 }, PopupPlacement.ClearOfTaskbar(left, left, [leftHidden, rightNormal]));
+        Assert.Equal(right, PopupPlacement.ClearOfTaskbar(right, right, [leftHidden]));
+    }
+
+    [Fact]
     public void A_hidden_taskbar_reaching_into_the_monitor_below_is_ignored_there()
     {
         var below = new PixelRect(0, 2160, 3840, 4320);
