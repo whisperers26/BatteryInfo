@@ -43,7 +43,10 @@ Verified on this machine on 2026-10-14, by the original research and again by an
   * Never use 0: swId 0 marks unsolicited notifications.
   * Values known to be taken: 0x01 Linux kernel, 0x07 OpenRGB, 0x0A LGSTrayBattery/LGSTrayEx, 0x0B Solaar, 0x0D G HUB, 0x0F device firmware.
   * logi_lamparray_service sets its swId at runtime from a device-object field, so it is not a known constant.
-  * This app: 0x0C for the battery provider, 0x0E for the DPI watcher (§12). Both run in one process.
+  * This app: 0x0C for the battery provider, 0x0E for the tray app's DPI watcher (§12), 0x09 for the DPI watcher of
+    `batteryinfo watch`. The provider and the app's watcher run in one process. Every DPI watcher starts its lookup
+    on the same event at the same moment, so a watch run beside the tray app needs an id of its own: with a shared
+    id each takes the other's replies and every lookup fails.
 - Serialize: keep at most one outstanding request per receiver.
 
 4. RECEIVER (HID++ 1.0 REGISTERS, devIdx 0xFF): READ-ONLY GETs
