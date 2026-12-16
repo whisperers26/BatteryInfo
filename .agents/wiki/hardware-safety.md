@@ -36,6 +36,8 @@ Everything not in this table is refused by the vendor's `ICommandPolicy` before 
 
 - Write to Betop VID 0x20DD or 0x0517: 0x20DD is also BetopGame's firmware-update target.
 - Open the ROG FFC0/FFC1/FFC2 collections: FFC0 streams live key presses.
+- See any other keystroke: the Caps Lock watcher reads only `GetKeyState(VK_CAPITAL)`'s toggle bit. No keyboard
+  hooks (`SetWindowsHookEx`), no raw input, no opening keyboard HID collections, not even for lower latency.
 - Connect RFCOMM to earbuds Windows does not report as connected: it pages them away from the phone.
 - Scan actively for BLE advertisements (it sends scan requests to AirPods), or connect to AirPods or Beats in any
   way: GATT, RFCOMM, or AAP (L2CAP PSM 0x1001), whose handshake and commands change settings. Leave their AAP

@@ -20,6 +20,7 @@ into firmware-update mode.
 3. **Only allow-listed reads reach a device.** Every HID write goes through `GuardedHidConnection`
    with the vendor's `ICommandPolicy`; the HUAWEI socket checks its policy before every send; the Apple
    provider sends nothing (passive BLE scan only), nor does the Sony one (Windows' device properties only).
+   The Caps Lock watcher reads only `GetKeyState(VK_CAPITAL)`: no keyboard hook or raw input.
    → hardware-safety.md
 4. **`dotnet build` (warnings are errors) and `dotnet test` pass before every push.**
 5. **Update the README** in the same PR when what the user sees changes.
