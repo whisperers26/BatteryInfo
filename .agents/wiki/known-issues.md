@@ -64,6 +64,11 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
     computed limit on the second monitor was 1438 (its strip). Not seen: the popup rising while the taskbar slides in and dropping when it
     hides (unit-tested on measured rectangles only), a taskbar on another edge, and how the Windows volume flyout
     handles an auto-hiding taskbar;
+  - monitors stacked one above the other: the status popup tells a taskbar apart by its rectangle only (wider than
+    tall, reaching the monitor's bottom edge), so an auto-hiding taskbar on the top edge of the lower monitor, hidden
+    and pushed up into the upper one, counts as the upper monitor's bottom taskbar there and lifts the popup by about
+    a taskbar's height. The owner's monitors are side by side. Telling them apart needs each taskbar's edge and
+    monitor (for example `ABM_GETAUTOHIDEBAREX` per monitor and edge);
   - the second monitor (2560x1440, left of the primary), a taskbar on the left, top or right, and monitors with
     different scales, where placement is unit-tested only;
   - full-screen games (exclusive full screen may hide topmost windows), Remote Desktop, the lock screen and an
