@@ -1,4 +1,4 @@
-# Logitech HID++ (LIGHTSPEED): battery protocol
+# Logitech HID++ (LIGHTSPEED): battery protocol and DPI events
 
 Status: verified live on this PC (2026-10-14, verdict `confirmed-with-corrections`).
 
@@ -43,6 +43,7 @@ Verified on this machine on 2026-10-14, by the original research and again by an
   * Never use 0: swId 0 marks unsolicited notifications.
   * Values known to be taken: 0x01 Linux kernel, 0x07 OpenRGB, 0x0A LGSTrayBattery/LGSTrayEx, 0x0B Solaar, 0x0D G HUB, 0x0F device firmware.
   * logi_lamparray_service sets its swId at runtime from a device-object field, so it is not a known constant.
+  * This app: 0x0C for the battery provider, 0x0E for the DPI watcher (§12). Both run in one process.
 - Serialize: keep at most one outstanding request per receiver.
 
 4. RECEIVER (HID++ 1.0 REGISTERS, devIdx 0xFF): READ-ONLY GETs
@@ -212,6 +213,39 @@ E) HID++ 1.0 devices (ping answered with error 0x01)
   * 10 FF 80 02 02 00 00 ('force arrival announce'), which LGSTrayBattery sends.
 - Enforce this in code with a (featureId, function) whitelist, keyed by the looked-up feature ID, not by the index.
 ```
+
+## 12. DPI change events (EXTENDED_ADJUSTABLE_DPI 0x2202)
+
+Status: verified live on the PRO X2 SUPERSTRIKE (receiver 046D:C54D, slot 1, HID++ 4.2) on 2026-12-16, with a
+purely passive listener on the receiver's long collection (FF00/0002) and no Logitech host software installed
+(G HUB absent).
+
+- Feature table (FEATURE_SET, index:feature): 01 0001, 02 0003, 03 0005, 04 1D4B, 05 0020, 06 1004, 07 2250,
+  08 2251, 09 2202 (EXTENDED_ADJUSTABLE_DPI v0), 0A 8090, 0B 80E0, 0C 1B0C, 0D 8061, 0E 8100 (ONBOARD_PROFILES v0),
+  0F 8110, 10 1500, 11-23 hidden/internal (18xx, 1Exx, 9403, 1602). There is no 0x2201 (ADJUSTABLE_DPI).
+- Each press of the mouse's DPI button sends two unsolicited reports (software id 0) on the long collection, about
+  30 ms apart:
+
+  ```text
+  11 01 0E 10 01 00 ..                  0x8100 event 1: the profile's current DPI index, 0-based (0/1/2)
+  11 01 09 00 00 04 B0 04 B0 02 00 ..   0x2202 event 0: r0 sensor index, r1..r2 DPI X (big-endian),
+                                        r3..r4 DPI Y (big-endian), r5 = 02 (probably lift-off distance; unconfirmed)
+  ```
+
+- Seen cycle: 0x04B0 = 1200 (index 1), 0x0640 = 1600 (index 2), 0x0320 = 800 (index 0), repeating. Seven presses,
+  each produced both events.
+- So a DPI change needs no command at all, only listening. The app's `LogitechDpiWatcher` keeps both HID++
+  collections open and, on a device's first feature event, finds where 0x2202 is with IRoot getFeature (confirmed
+  with FEATURE_SET getFeatureId, as the provider does) and reads DEVICE_NAME. It uses software id 0x0E, so its
+  replies and the battery provider's (0x0C) never match each other's requests. The 0x8100 event is not used.
+- Never send 0x2202 or 0x8100 functions: 0x2202 has DPI setters, and several 0x8100 functions write profiles or
+  switch the onboard mode. The allow-list (§11) refuses every function of both.
+- Not verified:
+  * the mouse on its cable (046D:C0A8, device index 0xFF): the same events are expected at index 0xFF;
+  * other mice, and mice with only ADJUSTABLE_DPI (0x2201), whose events are not read (their DPI changes show
+    nothing);
+  * the meaning of r5, and a Y of 0 (taken to mean one DPI for both axes);
+  * whether the events still come while Logitech host software (G HUB) runs and owns the profiles.
 
 ## Remaining risks
 
