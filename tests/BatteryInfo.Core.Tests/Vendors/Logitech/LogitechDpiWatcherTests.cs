@@ -312,6 +312,18 @@ public sealed class LogitechDpiWatcherTests : IDisposable
     }
 
     [Fact]
+    public void Disposing_lets_go_of_the_device_change_source_it_owns()
+    {
+        var watcher = Start();
+        Assert.True(_changes.HasHandlers);
+
+        watcher.Dispose();
+
+        Assert.False(_changes.HasHandlers);
+        Assert.True(_changes.Disposed);
+    }
+
+    [Fact]
     public void A_receiver_that_goes_away_is_dropped_and_opened_again_once_back()
     {
         var watcher = Start();
@@ -440,10 +452,12 @@ public sealed class LogitechDpiWatcherTests : IDisposable
     {
         public event EventHandler? Changed;
 
+        public bool Disposed { get; private set; }
+
+        public bool HasHandlers => Changed is not null;
+
         public void Raise() => Changed?.Invoke(this, EventArgs.Empty);
 
-        public void Dispose()
-        {
-        }
+        public void Dispose() => Disposed = true;
     }
 }
