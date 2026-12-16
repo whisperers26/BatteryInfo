@@ -12,6 +12,7 @@ using BatteryInfo.App.ViewModels;
 using BatteryInfo.Core;
 using BatteryInfo.Core.Diagnostics;
 using BatteryInfo.Core.History;
+using BatteryInfo.Core.Input;
 using BatteryInfo.Core.Monitoring;
 using BatteryInfo.Core.Presentation;
 using BatteryInfo.Core.Settings;
@@ -42,6 +43,8 @@ public partial class App : Application, IFlyoutServices
     private FlyoutViewModel? _flyoutViewModel;
     private FlyoutWindow? _flyout;
     private LowBatteryNotifier? _notifier;
+    private ToastSender? _toasts;
+    private CapsLockWatcher? _capsLock;
     private Updater? _updater;
     private StartWithWindowsSwitch? _startWithWindows;
     private IReadOnlyList<DeviceState> _shown = [];
@@ -127,6 +130,7 @@ public partial class App : Application, IFlyoutServices
         // demo is meant to show.
         var alertStore = _options.Demo ? null : new LowBatteryAlertStore(Path.Combine(root, "low-battery-alerts.json"));
         var toasts = new ToastSender(ToastAppId(), _tray.ShowWarning, _tray.ShowInfo);
+        _toasts = toasts;
         _notifier = new LowBatteryNotifier(toasts.Show, alertStore)
         {
             Threshold = _settings.LowBatteryThreshold,
@@ -134,6 +138,7 @@ public partial class App : Application, IFlyoutServices
         };
         WarnIfRedirected();
         StartUpdater();
+        StartCapsLockWatcher();
         _instance?.ListenForShowRequests(() => Dispatcher.BeginInvoke(ShowFlyout));
         // publish.ps1 asks before it replaces this copy: shutting down here lets OnExit remove the tray icon.
         _instance?.ListenForExitRequests(() =>
@@ -155,6 +160,21 @@ public partial class App : Application, IFlyoutServices
         if (_options.Demo || RedirectedInstall.Current() is not { } package) return;
         Log.Warn($"Running inside the {package} package's container: Windows cannot see this copy");
         _tray?.ShowWarning(RedirectedInstall.Title, RedirectedInstall.Message(package));
+    }
+
+    // Also in the demo: it reads only the keyboard's Caps Lock state and touches no device.
+    private void StartCapsLockWatcher()
+    {
+        var watcher = new CapsLockWatcher(_time);
+        _capsLock = watcher;
+        watcher.Changed += (_, isOn) => Dispatcher.BeginInvoke(() => ShowCapsLock(isOn));
+        watcher.Start();
+    }
+
+    private void ShowCapsLock(bool isOn)
+    {
+        if (!_settings.CapsLockNotifications || _tray is null) return;
+        _toasts?.ShowStatus(StatusToastText.CapsLockTag, StatusToastText.CapsLockTitle(isOn));
     }
 
     // Updates come from this repository's GitHub releases. A local build (not installed through Setup.exe) reports
@@ -194,7 +214,8 @@ public partial class App : Application, IFlyoutServices
     protected override void OnExit(ExitEventArgs e)
     {
         _updater?.Dispose();
-        // Stop the inputs first, so no late snapshot reaches a disposed tray icon.
+        // Stop the inputs first, so no late snapshot or key toast reaches a disposed tray icon.
+        _capsLock?.Dispose();
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         if (_monitor is not null) _monitor.SnapshotChanged -= OnSnapshotChanged;
         _flyout?.CloseForExit();
