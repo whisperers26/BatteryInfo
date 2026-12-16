@@ -28,6 +28,26 @@ internal static class ScreenInfo
         return (TaskbarEdge.Bottom, work with { Top = work.Bottom });
     }
 
+    /// <summary>Where every visible taskbar window is now: the primary monitor's (Shell_TrayWnd) and the other
+    /// monitors' (Shell_SecondaryTrayWnd). Unlike SHAppBarMessage's docked rectangle, this follows an auto-hiding
+    /// taskbar as it slides in and out: hidden, it is pushed off its monitor but for a strip of a few pixels.</summary>
+    public static IReadOnlyList<PixelRect> TaskbarWindows()
+    {
+        var windows = new List<PixelRect>();
+        foreach (var className in (string[])["Shell_TrayWnd", "Shell_SecondaryTrayWnd"])
+        {
+            var hwnd = IntPtr.Zero;
+            while ((hwnd = NativeMethods.FindWindowEx(IntPtr.Zero, hwnd, className, null)) != IntPtr.Zero)
+            {
+                if (NativeMethods.IsWindowVisible(hwnd) && NativeMethods.GetWindowRect(hwnd, out var rect))
+                {
+                    windows.Add(FromNative(rect));
+                }
+            }
+        }
+        return windows;
+    }
+
     /// <summary>The monitor <paramref name="bounds"/> lies on (the primary one when it lies on none), or null when
     /// Windows cannot describe it.</summary>
     public static MonitorArea? MonitorOf(PixelRect bounds)
