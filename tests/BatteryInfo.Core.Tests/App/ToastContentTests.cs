@@ -33,4 +33,22 @@ public class ToastContentTests
 
         Assert.Equal(["Low <battery>", "Tom & Jerry's \"mouse\" is at 5 %"], Texts(xml));
     }
+
+    [Fact]
+    public void A_title_only_toast_has_one_text_element()
+    {
+        var xml = ToastContent.Build("Caps Lock on");
+
+        Assert.Equal(["Caps Lock on"], Texts(xml));
+    }
+
+    [Fact]
+    public void Toasts_play_the_default_sound_unless_silent()
+    {
+        Assert.Null(XDocument.Parse(ToastContent.Build("Low battery", "Mouse is at 15 %")).Root!.Element("audio"));
+
+        var audio = XDocument.Parse(ToastContent.Build("Caps Lock off", silent: true)).Root!.Element("audio");
+
+        Assert.Equal("true", audio!.Attribute("silent")!.Value);
+    }
 }
