@@ -33,7 +33,8 @@ internal readonly record struct HidppResult(HidppMatchKind Kind, byte[]? Report,
 /// short collection; answers do not come back on the handle written to (HID++ 2.0 replies and long-register replies
 /// arrive on the long collection, 0x81 replies and every 0x8F error on the short one), so both are read. Reports that
 /// do not answer the request (other software's replies, notifications, events) go to <see cref="Unsolicited"/>.
-/// Each handle has its own input queue, so nothing is lost while the other one is being read.</summary>
+/// Each handle has its own input queue, so nothing is lost while the other one is being read. <see cref="Listen"/> only
+/// reads, for a listener that waits for events between requests.</summary>
 internal sealed class HidppChannel(IHidConnection shortLink, IHidConnection longLink, TimeSpan slice) : IDisposable
 {
     private const ushort HidppUsagePage = 0xFF00;
@@ -59,8 +60,13 @@ internal sealed class HidppChannel(IHidConnection shortLink, IHidConnection long
         // 0x81 replies come back short; everything else this app sends is answered on the long collection,
         // unless the receiver answers with a (short) 0x8F error.
         var (expected, other) = request[2] == HidppProtocol.GetRegister ? (shortLink, longLink) : (longLink, shortLink);
-        return Wait(request, expected, other, timeout);
+        return Wait(request, expected, other, timeout, slice);
     }
+
+    /// <summary>Reads both collections for <paramref name="duration"/> and raises <see cref="Unsolicited"/> for every
+    /// report; sends nothing. It waits on the long collection, where feature events arrive, up to
+    /// <paramref name="slice"/> at a time, and checks the short one (receiver notifications) in between.</summary>
+    public void Listen(TimeSpan duration, TimeSpan slice) => Wait(null, longLink, shortLink, duration, slice);
 
     public void Dispose()
     {
@@ -68,8 +74,9 @@ internal sealed class HidppChannel(IHidConnection shortLink, IHidConnection long
         longLink.Dispose();
     }
 
-    // Reads the handle the answer is expected on for up to a slice at a time, and the other one in between.
-    private HidppResult Wait(byte[] request, IHidConnection expected, IHidConnection other, TimeSpan timeout)
+    // Reads the handle the answer is expected on for up to a slice at a time, and the other one in between. Without a
+    // request every report is unsolicited.
+    private HidppResult Wait(byte[]? request, IHidConnection expected, IHidConnection other, TimeSpan timeout, TimeSpan slice)
     {
         var clock = Stopwatch.StartNew();
         while (true)
@@ -81,10 +88,10 @@ internal sealed class HidppChannel(IHidConnection shortLink, IHidConnection long
         }
     }
 
-    private HidppResult? Check(byte[] request, byte[]? report)
+    private HidppResult? Check(byte[]? request, byte[]? report)
     {
         if (report is null) return null;
-        var match = HidppProtocol.Match(request, report);
+        var match = request is null ? default : HidppProtocol.Match(request, report);
         if (match.Kind != HidppMatchKind.None) return new HidppResult(match.Kind, report, match.ErrorCode);
         Unsolicited?.Invoke(report);
         return null;
