@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using BatteryInfo.App.Demo;
 using BatteryInfo.App.Flyout;
 using BatteryInfo.App.Interop;
+using BatteryInfo.App.Notifications;
 using BatteryInfo.App.Services;
 using BatteryInfo.App.Tray;
 using BatteryInfo.App.ViewModels;
@@ -14,6 +15,7 @@ using BatteryInfo.Core.Diagnostics;
 using BatteryInfo.Core.History;
 using BatteryInfo.Core.Input;
 using BatteryInfo.Core.Monitoring;
+using BatteryInfo.Core.Notifications;
 using BatteryInfo.Core.Presentation;
 using BatteryInfo.Core.Settings;
 using BatteryInfo.Core.Updates;
@@ -45,6 +47,7 @@ public partial class App : Application, IFlyoutServices
     private FlyoutWindow? _flyout;
     private LowBatteryNotifier? _notifier;
     private ToastSender? _toasts;
+    private PopupNotifications? _popups;
     private CapsLockWatcher? _capsLock;
     private LogitechDpiWatcher? _dpi;
     private Updater? _updater;
@@ -128,6 +131,8 @@ public partial class App : Application, IFlyoutServices
             startWithWindows.Toggle();
             _flyoutViewModel?.ReloadStartWithWindows();
         };
+        // The demo never plays a sound: it is run by hand and from agent shells, which must stay muted.
+        _popups = new PopupNotifications(Dispatcher, _time, playSound: !_options.Demo);
         // The demo keeps no alerts across runs: its mouse is always low, and a kept alert would hide the toast the
         // demo is meant to show.
         var alertStore = _options.Demo ? null : new LowBatteryAlertStore(Path.Combine(root, "low-battery-alerts.json"));
@@ -176,8 +181,8 @@ public partial class App : Application, IFlyoutServices
 
     private void ShowCapsLock(bool isOn)
     {
-        if (!_settings.CapsLockNotifications || _tray is null) return;
-        _toasts?.ShowStatus(StatusToastText.CapsLockTag, StatusToastText.CapsLockTitle(isOn));
+        if (!_settings.CapsLockNotifications) return;
+        _popups?.ShowStatus(new StatusMessage(StatusIcon.Keyboard, StatusToastText.CapsLockTitle(isOn)));
     }
 
     // Not in the demo, which touches no device, and only while its switch is on, so turning it off also closes the
@@ -202,8 +207,8 @@ public partial class App : Application, IFlyoutServices
 
     private void ShowDpi(DpiChange change)
     {
-        if (!_settings.DpiNotifications || _tray is null) return;
-        _toasts?.ShowStatus(StatusToastText.DpiTag, StatusToastText.DpiTitle(change.DpiX, change.DpiY), change.DeviceName);
+        if (!_settings.DpiNotifications) return;
+        _popups?.ShowStatus(new StatusMessage(StatusIcon.Mouse, StatusToastText.DpiTitle(change.DpiX, change.DpiY), change.DeviceName));
     }
 
     // Updates come from this repository's GitHub releases. A local build (not installed through Setup.exe) reports
@@ -243,12 +248,14 @@ public partial class App : Application, IFlyoutServices
     protected override void OnExit(ExitEventArgs e)
     {
         _updater?.Dispose();
-        // Stop the inputs first, so no late snapshot, key or DPI toast reaches a disposed tray icon.
+        // Stop the inputs first, so no late snapshot, key or DPI change reaches a closed popup or a disposed tray icon.
         _capsLock?.Dispose();
         _dpi?.Dispose();
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         if (_monitor is not null) _monitor.SnapshotChanged -= OnSnapshotChanged;
         _flyout?.CloseForExit();
+        _popups?.Dispose();
+        _popups = null;
         _tray?.Dispose();
         _tray = null;
         if (_monitor is { } monitor)
