@@ -62,4 +62,16 @@ public class FlyoutSettingsTests
 
         Assert.False(services.TrayShowsLevel);
     }
+
+    [Fact]
+    public void The_caps_lock_switch_starts_from_the_settings_and_saves_changes()
+    {
+        var services = new FakeFlyoutServices();
+        var flyout = new FlyoutViewModel(services, new AppSettings(CapsLockNotifications: false));
+        Assert.False(flyout.CapsLockNotifications);
+
+        flyout.CapsLockNotifications = true;
+
+        Assert.True(services.CapsLockNotifications);
+    }
 }

@@ -21,6 +21,9 @@ public interface IFlyoutServices
 
     void SetNotificationsEnabled(bool enabled);
 
+    /// <summary>Whether switching Caps Lock shows a status toast.</summary>
+    void SetCapsLockNotifications(bool enabled);
+
     void SetAutoUpdate(bool enabled);
 
     /// <summary>Whether the tray icon shows the first device's level.</summary>

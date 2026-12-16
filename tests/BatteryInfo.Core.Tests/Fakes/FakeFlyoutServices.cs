@@ -3,7 +3,7 @@ using BatteryInfo.Core.History;
 
 namespace BatteryInfo.Core.Tests.Fakes;
 
-/// <summary>Flyout services that do nothing but remember the device order and tray setting they were given: for view-model tests.</summary>
+/// <summary>Flyout services that do nothing but remember the device order and switches they were given: for view-model tests.</summary>
 internal sealed class FakeFlyoutServices : IFlyoutServices
 {
     public DateTimeOffset Now => DateTimeOffset.UnixEpoch;
@@ -25,6 +25,10 @@ internal sealed class FakeFlyoutServices : IFlyoutServices
     public void SetNotificationsEnabled(bool enabled)
     {
     }
+
+    public bool? CapsLockNotifications { get; private set; }
+
+    public void SetCapsLockNotifications(bool enabled) => CapsLockNotifications = enabled;
 
     public void SetAutoUpdate(bool enabled)
     {

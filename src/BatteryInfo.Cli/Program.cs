@@ -5,7 +5,9 @@ using BatteryInfo.Core;
 using BatteryInfo.Core.Bluetooth;
 using BatteryInfo.Core.Diagnostics;
 using BatteryInfo.Core.Hid;
+using BatteryInfo.Core.Input;
 using BatteryInfo.Core.Model;
+using BatteryInfo.Core.Presentation;
 using BatteryInfo.Core.Vendors.Apple;
 
 namespace BatteryInfo.Cli;
@@ -21,6 +23,7 @@ internal static class Program
           bt-battery <address>  Windows' own battery value for a Bluetooth address (12 hex digits)
           apple-scan [seconds]  listen (passively, sending nothing) for AirPods and Beats battery broadcasts
                                 and print each one decoded; 30 s by default
+          watch [seconds]       print each Caps Lock change, with the time, as it happens; 30 s by default
         """;
 
     private static readonly TimeSpan ProviderTimeout = TimeSpan.FromSeconds(15);
@@ -39,6 +42,8 @@ internal static class Program
                 return BluetoothBattery(options[0]);
             case "apple-scan" when options.Length <= 1:
                 return await AppleScan(options);
+            case "watch" when options.Length <= 1:
+                return await Watch(options);
             default:
                 Console.Error.WriteLine(Usage);
                 return command is null or "-h" or "--help" ? 0 : 2;
@@ -154,6 +159,37 @@ internal static class Program
         await Task.Delay(TimeSpan.FromSeconds(seconds));
         bluetooth.StopListening();
         lock (gate) Console.WriteLine($"{frames} Proximity Pairing frame(s)");
+        return 0;
+    }
+
+    // What the tray app would toast, printed instead. It reads only Caps Lock's toggle state, never other keys.
+    private static async Task<int> Watch(string[] options)
+    {
+        var seconds = 30;
+        if (options.Length == 1 && (!int.TryParse(options[0], NumberStyles.None, CultureInfo.InvariantCulture, out seconds) || seconds < 1))
+        {
+            Console.Error.WriteLine(Usage);
+            return 2;
+        }
+        Log.Configure(null, traceFrames: false);
+        Log.LineWritten += line => Console.Error.WriteLine(line);
+
+        var changes = 0;
+        var gate = new object();
+        using var capsLock = new CapsLockWatcher();
+        capsLock.Changed += (_, isOn) =>
+        {
+            lock (gate)
+            {
+                changes++;
+                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusToastText.CapsLockTitle(isOn)}");
+            }
+        };
+        capsLock.Start();
+        Console.WriteLine($"watching Caps Lock for {seconds} s ...");
+        await Task.Delay(TimeSpan.FromSeconds(seconds));
+        capsLock.Dispose();
+        lock (gate) Console.WriteLine($"{changes} change(s)");
         return 0;
     }
 
