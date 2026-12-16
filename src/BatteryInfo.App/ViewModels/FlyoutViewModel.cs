@@ -125,6 +125,9 @@ public sealed class FlyoutViewModel : ObservableObject
 
     public RelayCommand ToggleSettingsCommand { get; }
 
+    /// <summary>Unfolds the settings, where the update action is, for a click on the "update ready" alert.</summary>
+    public void ShowSettings() => SettingsExpanded = true;
+
     public bool AutoUpdate
     {
         get => _autoUpdate;

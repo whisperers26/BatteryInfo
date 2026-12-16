@@ -133,6 +133,7 @@ public partial class App : Application, IFlyoutServices
         };
         // The demo never plays a sound: it is run by hand and from agent shells, which must stay muted.
         _popups = new PopupNotifications(Dispatcher, _time, playSound: !_options.Demo);
+        _popups.AlertClicked += (_, message) => ShowFlyoutFor(message);
         var popups = _popups;
         // The demo keeps no alerts across runs: its mouse is always low, and a kept alert would hide the card the
         // demo is meant to show.
@@ -347,6 +348,13 @@ public partial class App : Application, IFlyoutServices
         {
             _flyoutViewModel.RefreshCommand.Execute(null);
         }
+    }
+
+    // A click on an alert card opens the flyout, with the settings unfolded when the alert's action is there.
+    private void ShowFlyoutFor(AlertMessage alert)
+    {
+        ShowFlyout();
+        if (alert.OpensSettings) _flyoutViewModel?.ShowSettings();
     }
 
     private void UpdateSettings(AppSettings settings)
