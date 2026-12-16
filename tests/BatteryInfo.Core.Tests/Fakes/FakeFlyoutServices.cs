@@ -30,6 +30,10 @@ internal sealed class FakeFlyoutServices : IFlyoutServices
 
     public void SetCapsLockNotifications(bool enabled) => CapsLockNotifications = enabled;
 
+    public bool? DpiNotifications { get; private set; }
+
+    public void SetDpiNotifications(bool enabled) => DpiNotifications = enabled;
+
     public void SetAutoUpdate(bool enabled)
     {
     }

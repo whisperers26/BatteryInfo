@@ -57,6 +57,16 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
   `SilentBalloon`; that Windows 11 keeps it silent, and how it treats a balloon arriving while the last is still
   up, have not been seen. If WinForms renames `NotifyIcon`'s `_id`/`_window` fields, the balloon gets its sound
   back (a warning is logged, and `SilentBalloonTests` fails).
+- **Logitech DPI toasts**: the DPI events were captured live from the PRO X2 SUPERSTRIKE on its receiver
+  (docs/protocols/logitech.md §12), and on 2026-12-16 six presses went through `batteryinfo watch --trace` (software
+  id 9): the first press ran the lookup (getFeature 0x2202, FEATURE_SET confirm, name 'PRO X2 SUPERSTRIKE') and every
+  press printed the right DPI (1600, 800, 1200, repeating). The toast itself has not been seen yet. Not seen at all: the mouse on its cable (046D:C0A8, index 0xFF),
+  other Logitech mice, mice with only ADJUSTABLE_DPI (0x2201, not read: they show nothing), the meaning of the event's
+  last byte r5 (probably lift-off distance), a Y of 0 (taken as one DPI for both axes), and whether the events still
+  come while G HUB runs. Holding the HID++ collections open all the time has not been tried beside G HUB or
+  logi_lamparray_service either. The watcher's lookup and a battery poll are not serialised (separate channels, no
+  shared lock), so they can both have a request outstanding on the receiver; that overlap has never been seen on
+  the device, and could show as BUSY, a failed lookup (retried 30 s later) or a provider ping timing out.
 - **Updating with publish.ps1**: the running tray app closing on its exit event and removing its icon.
   The event is unit-tested and the script was run against a stand-in process, not the real tray app.
 

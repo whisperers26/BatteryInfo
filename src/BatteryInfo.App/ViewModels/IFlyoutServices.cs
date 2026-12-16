@@ -24,6 +24,9 @@ public interface IFlyoutServices
     /// <summary>Whether switching Caps Lock shows a status toast.</summary>
     void SetCapsLockNotifications(bool enabled);
 
+    /// <summary>Whether a mouse switching its DPI shows a status toast.</summary>
+    void SetDpiNotifications(bool enabled);
+
     void SetAutoUpdate(bool enabled);
 
     /// <summary>Whether the tray icon shows the first device's level.</summary>

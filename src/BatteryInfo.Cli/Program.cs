@@ -8,7 +8,9 @@ using BatteryInfo.Core.Hid;
 using BatteryInfo.Core.Input;
 using BatteryInfo.Core.Model;
 using BatteryInfo.Core.Presentation;
+using BatteryInfo.Core.Monitoring;
 using BatteryInfo.Core.Vendors.Apple;
+using BatteryInfo.Core.Vendors.Logitech;
 
 namespace BatteryInfo.Cli;
 
@@ -23,7 +25,9 @@ internal static class Program
           bt-battery <address>  Windows' own battery value for a Bluetooth address (12 hex digits)
           apple-scan [seconds]  listen (passively, sending nothing) for AirPods and Beats battery broadcasts
                                 and print each one decoded; 30 s by default
-          watch [seconds]       print each Caps Lock change, with the time, as it happens; 30 s by default
+          watch [seconds] [--trace]
+                                print each Caps Lock change and Logitech mouse DPI change, with the time, as it
+                                happens; 30 s by default (--trace prints device frames to stderr)
         """;
 
     private static readonly TimeSpan ProviderTimeout = TimeSpan.FromSeconds(15);
@@ -42,7 +46,7 @@ internal static class Program
                 return BluetoothBattery(options[0]);
             case "apple-scan" when options.Length <= 1:
                 return await AppleScan(options);
-            case "watch" when options.Length <= 1:
+            case "watch" when options.Count(o => o != "--trace") <= 1:
                 return await Watch(options);
             default:
                 Console.Error.WriteLine(Usage);
@@ -162,16 +166,19 @@ internal static class Program
         return 0;
     }
 
-    // What the tray app would toast, printed instead. It reads only Caps Lock's toggle state, never other keys.
+    // What the tray app would toast, printed instead. It reads only Caps Lock's toggle state, never other keys, and
+    // listens to Logitech receivers, sending nothing but the feature lookups of a mouse's first DPI event.
     private static async Task<int> Watch(string[] options)
     {
+        var trace = options.Contains("--trace");
+        var rest = options.Where(o => o != "--trace").ToArray();
         var seconds = 30;
-        if (options.Length == 1 && (!int.TryParse(options[0], NumberStyles.None, CultureInfo.InvariantCulture, out seconds) || seconds < 1))
+        if (rest.Length == 1 && (!int.TryParse(rest[0], NumberStyles.None, CultureInfo.InvariantCulture, out seconds) || seconds < 1))
         {
             Console.Error.WriteLine(Usage);
             return 2;
         }
-        Log.Configure(null, traceFrames: false);
+        Log.Configure(null, trace);
         Log.LineWritten += line => Console.Error.WriteLine(line);
 
         var changes = 0;
@@ -185,10 +192,22 @@ internal static class Program
                 Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusToastText.CapsLockTitle(isOn)}");
             }
         };
+        // Its own software id, so it can run beside the tray app's watcher.
+        using var dpi = new LogitechDpiWatcher(changes: new CmDeviceChangeWatcher(), softwareId: LogitechDpiWatcher.CliSoftwareId);
+        dpi.Changed += (_, change) =>
+        {
+            lock (gate)
+            {
+                changes++;
+                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusToastText.DpiTitle(change.DpiX, change.DpiY)} ({change.DeviceName})");
+            }
+        };
         capsLock.Start();
-        Console.WriteLine($"watching Caps Lock for {seconds} s ...");
+        dpi.Start();
+        Console.WriteLine($"watching Caps Lock and Logitech DPI for {seconds} s ...");
         await Task.Delay(TimeSpan.FromSeconds(seconds));
         capsLock.Dispose();
+        dpi.Dispose();
         lock (gate) Console.WriteLine($"{changes} change(s)");
         return 0;
     }

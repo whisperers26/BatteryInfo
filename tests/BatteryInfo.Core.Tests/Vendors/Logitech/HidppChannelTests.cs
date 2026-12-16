@@ -147,4 +147,33 @@ public class HidppChannelTests
         var error = Assert.Throws<HidIoException>(() => channel.Send(HidppProtocol.Ping(0x01, 0x0C, 0x33), Timeout));
         Assert.True(error.DeviceGone);
     }
+
+    [Fact]
+    public void Listening_raises_every_report_from_both_collections_and_sends_nothing()
+    {
+        var (s, l) = AddReceiver(ParentA);
+        l.Enqueue(Long("11 01 0E 10 01"));
+        l.Enqueue(Long("11 01 09 00 00 04 B0 04 B0 02"));
+        s.Enqueue(Bytes("10 01 41 0C 02 BD 40"));
+        using var channel = Open(s, l);
+        var unsolicited = new List<byte[]>();
+        channel.Unsolicited += unsolicited.Add;
+
+        channel.Listen(Timeout, TimeSpan.FromMilliseconds(1));
+
+        Assert.Equal([Long("11 01 0E 10 01"), Bytes("10 01 41 0C 02 BD 40"), Long("11 01 09 00 00 04 B0 04 B0 02")], unsolicited);
+        Assert.Empty(s.Written);
+        Assert.Empty(l.Written);
+    }
+
+    [Fact]
+    public void Device_gone_while_listening_propagates()
+    {
+        var (s, l) = AddReceiver(ParentA);
+        l.ReadError = new HidIoException("ReadFile", 1167);
+        using var channel = Open(s, l);
+
+        var error = Assert.Throws<HidIoException>(() => channel.Listen(Timeout, Timeout));
+        Assert.True(error.DeviceGone);
+    }
 }

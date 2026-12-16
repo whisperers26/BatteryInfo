@@ -205,4 +205,49 @@ public class HidppFrameTests
     {
         Assert.False(HidppProtocol.TryParseFeatureEvent(Bytes(hex), out _, out _, out _));
     }
+
+    // Captured live on the PRO X2 SUPERSTRIKE (2026-12-16): one 0x2202 event per DPI button press, 0x2202 at index 0x09.
+    [Theory]
+    [InlineData("11 01 09 00 00 04 B0 04 B0 02", 1200)]
+    [InlineData("11 01 09 00 00 06 40 06 40 02", 1600)]
+    [InlineData("11 01 09 00 00 03 20 03 20 02", 800)]
+    public void Dpi_event_gives_the_new_dpi(string hex, int dpi)
+    {
+        Assert.True(HidppProtocol.TryParseDpiEvent(Long(hex), dpiFeatureIndex: 0x09, out var parsed));
+        Assert.Equal(new HidppDpi(0, dpi, dpi), parsed);
+    }
+
+    [Fact]
+    public void Dpi_event_reads_x_and_y_separately()
+    {
+        Assert.True(HidppProtocol.TryParseDpiEvent(Long("11 01 09 00 01 06 40 03 20 02"), 0x09, out var parsed));
+        Assert.Equal(new HidppDpi(1, 1600, 800), parsed);
+    }
+
+    [Fact]
+    public void Dpi_event_with_no_y_uses_x_for_both()
+    {
+        Assert.True(HidppProtocol.TryParseDpiEvent(Long("11 01 09 00 00 06 40 00 00"), 0x09, out var parsed));
+        Assert.Equal(new HidppDpi(0, 1600, 1600), parsed);
+    }
+
+    [Theory]
+    [InlineData("11 01 0E 10 01")]                // 0x8100 event 1 (profile DPI index), sent with every press
+    [InlineData("11 01 09 10 00 04 B0 04 B0 02")] // another event of the DPI feature
+    [InlineData("11 01 09 2E 00 04 B0 04 B0 02")] // a reply to a request (software id set)
+    [InlineData("11 01 09 00 00 00 00 00 00 02")] // no DPI
+    public void Other_reports_are_not_dpi_events(string hex)
+    {
+        Assert.False(HidppProtocol.TryParseDpiEvent(Long(hex), 0x09, out _));
+    }
+
+    [Fact]
+    public void Dpi_event_needs_the_resolved_index()
+    {
+        var report = Long("11 01 09 00 00 04 B0 04 B0 02");
+
+        Assert.False(HidppProtocol.TryParseDpiEvent(report, dpiFeatureIndex: 0x0A, out _));
+        Assert.False(HidppProtocol.TryParseDpiEvent(report, dpiFeatureIndex: 0x00, out _));
+        Assert.False(HidppProtocol.TryParseDpiEvent(Bytes("10 01 09 00 00 04 B0"), 0x09, out _));
+    }
 }
