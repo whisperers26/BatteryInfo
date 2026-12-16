@@ -8,11 +8,11 @@ using BatteryInfo.Core.Presentation;
 namespace BatteryInfo.App.Notifications;
 
 /// <summary>Draws the <see cref="StatusPopup"/>: a small card centred near the bottom of the monitor under the pointer,
-/// like the Windows 11 volume flyout. It never takes focus and every click goes through it. All timing is the model's;
-/// this window only follows its phase, fading out over the model's fade time.</summary>
+/// like the Windows 11 volume flyout, above the taskbar when it is on screen. It never takes focus and every click goes
+/// through it. All timing is the model's; this window only follows its phase, fading out over the model's fade time.</summary>
 internal partial class StatusPopupWindow : Window
 {
-    /// <summary>The gap between the card and the bottom of the work area, in DIPs.</summary>
+    /// <summary>The gap between the card and the bottom of the work area or the taskbar, in DIPs.</summary>
     private const double GapDip = 24;
 
     /// <summary>The transparent margin around the card that holds its shadow (the Border's Margin in the XAML).</summary>
@@ -20,6 +20,9 @@ internal partial class StatusPopupWindow : Window
 
     private readonly StatusPopup _popup;
     private MonitorArea? _monitor;
+
+    /// <summary>The part of the monitor's work area the card goes in: clear of the taskbar as it was last seen.</summary>
+    private PixelRect _area;
 
     public StatusPopupWindow(StatusPopup popup)
     {
@@ -61,6 +64,7 @@ internal partial class StatusPopupWindow : Window
         BeginAnimation(OpacityProperty, null);
         Opacity = 1;
         _monitor = ScreenInfo.MonitorUnderCursor();
+        if (_monitor is { } monitor) _area = AreaClearOfTaskbar(monitor);
         new WindowInteropHelper(this).EnsureHandle();
         Reposition();
         if (!IsVisible) Show();
@@ -71,7 +75,10 @@ internal partial class StatusPopupWindow : Window
     {
         if (_monitor is not { } monitor || _popup.Phase == PopupPhase.Hidden) return;
         var (width, height) = PopupWindowStyle.MeasurePixels(this, monitor.Scale);
-        var position = PopupPlacement.BottomCentre(monitor.Work, width, height, (int)Math.Round((GapDip - ShadowDip) * monitor.Scale));
+        var position = PopupPlacement.BottomCentre(_area, width, height, (int)Math.Round((GapDip - ShadowDip) * monitor.Scale));
         PopupWindowStyle.MoveTo(this, position);
     }
+
+    private static PixelRect AreaClearOfTaskbar(MonitorArea monitor) =>
+        PopupPlacement.ClearOfTaskbar(monitor.Bounds, monitor.Work, ScreenInfo.TaskbarWindows());
 }
