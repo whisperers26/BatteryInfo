@@ -15,6 +15,7 @@ namespace BatteryInfo.App.Notifications;
 internal partial class AlertWindow : Window
 {
     private static readonly Uri IconUri = new("pack://application:,,,/BatteryInfo.ico");
+    private bool _closed;
 
     public AlertWindow(Alert alert)
     {
@@ -29,6 +30,7 @@ internal partial class AlertWindow : Window
         Card.MouseLeave += (_, _) => alert.Resume();
         Card.MouseLeftButtonUp += OnCardClicked;
         CloseButton.Click += (_, _) => alert.Close();
+        Closed += (_, _) => _closed = true;
         alert.Changed += (_, _) => Render();
     }
 
@@ -36,6 +38,12 @@ internal partial class AlertWindow : Window
 
     /// <summary>The card itself was clicked (not its close button).</summary>
     public event EventHandler? Clicked;
+
+    /// <summary>Closes the window unless it already closed (on exit, or once its alert is hidden).</summary>
+    public void CloseNow()
+    {
+        if (!_closed) Close();
+    }
 
     private void OnCardClicked(object sender, MouseButtonEventArgs e)
     {
@@ -65,7 +73,7 @@ internal partial class AlertWindow : Window
                 BeginAnimation(OpacityProperty, new DoubleAnimation(0, new Duration(Alert.FadeDuration)));
                 break;
             default:
-                Close();
+                CloseNow();
                 break;
         }
     }
