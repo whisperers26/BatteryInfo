@@ -180,15 +180,24 @@ public partial class App : Application, IFlyoutServices
         _toasts?.ShowStatus(StatusToastText.CapsLockTag, StatusToastText.CapsLockTitle(isOn));
     }
 
-    // Not in the demo, which touches no device. Looking for receivers enumerates every HID collection, so it runs off
+    // Not in the demo, which touches no device, and only while its switch is on, so turning it off also closes the
+    // receivers' handles and stops the lookups. Looking for receivers enumerates every HID collection, so it runs off
     // the UI thread; the watcher only listens to the mouse and sends nothing but feature lookups.
     private void StartDpiWatcher()
     {
-        if (_options.Demo) return;
+        if (_options.Demo || !_settings.DpiNotifications || _dpi is not null) return;
         var watcher = new LogitechDpiWatcher(changes: new CmDeviceChangeWatcher(), time: _time);
         _dpi = watcher;
         watcher.Changed += (_, change) => Dispatcher.BeginInvoke(() => ShowDpi(change));
         Task.Run(watcher.Start);
+    }
+
+    // Disposing waits up to a second per receiver for its listener to stop, so not on the UI thread.
+    private void StopDpiWatcher()
+    {
+        if (_dpi is not { } watcher) return;
+        _dpi = null;
+        Task.Run(watcher.Dispose);
     }
 
     private void ShowDpi(DpiChange change)
@@ -392,8 +401,12 @@ public partial class App : Application, IFlyoutServices
     void IFlyoutServices.SetCapsLockNotifications(bool enabled) =>
         UpdateSettings(_settings with { CapsLockNotifications = enabled });
 
-    void IFlyoutServices.SetDpiNotifications(bool enabled) =>
+    void IFlyoutServices.SetDpiNotifications(bool enabled)
+    {
         UpdateSettings(_settings with { DpiNotifications = enabled });
+        if (enabled) StartDpiWatcher();
+        else StopDpiWatcher();
+    }
 
     private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
     {
