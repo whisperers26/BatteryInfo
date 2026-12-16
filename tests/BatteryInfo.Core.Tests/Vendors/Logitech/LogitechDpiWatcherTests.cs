@@ -346,6 +346,26 @@ public sealed class LogitechDpiWatcherTests : IDisposable
     }
 
     [Fact]
+    public void A_burst_of_device_changes_is_looked_at_once_after_the_last()
+    {
+        var backend = new FakeHidBackend();
+        var watcher = Start(backend);
+        Receiver(backend);
+        var halfDebounce = LogitechDpiWatcher.ChangeDebounce / 2;
+
+        foreach (var _ in Enumerable.Range(0, 3))
+        {
+            _changes.Raise();
+            _time.Advance(halfDebounce);
+        }
+        Assert.Equal(0, watcher.ListenerCount);
+
+        _time.Advance(LogitechDpiWatcher.ChangeDebounce - halfDebounce);
+
+        Assert.Equal(1, watcher.ListenerCount);
+    }
+
+    [Fact]
     public void Receivers_are_also_looked_for_on_a_timer()
     {
         var backend = new FakeHidBackend();
