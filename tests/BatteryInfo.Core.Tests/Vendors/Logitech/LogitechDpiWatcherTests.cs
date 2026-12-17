@@ -256,12 +256,16 @@ public sealed class LogitechDpiWatcherTests : IDisposable
     [Fact]
     public void The_same_dpi_long_after_a_wake_is_a_press_and_is_shown()
     {
+        Mouse(_receiver.Pair(2));
         Start();
         _receiver.Long.Enqueue(Dpi1200);
         Next();
 
+        // The second mouse's press is handled after the wake, so the clock moves only once the wake has its time.
         _receiver.Short.Enqueue(SlotConnected);
         WaitUntil(() => _receiver.Short.Pending == 0);
+        _receiver.Long.Enqueue(Slot2Dpi1600);
+        Next();
         _time.Advance(LogitechDpiWatcher.WakeAnnouncementWindow);
         _receiver.Long.Enqueue(Dpi1200);
 
