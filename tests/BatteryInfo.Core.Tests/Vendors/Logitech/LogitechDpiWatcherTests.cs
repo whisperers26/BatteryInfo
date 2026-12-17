@@ -211,6 +211,19 @@ public sealed class LogitechDpiWatcherTests : IDisposable
         Assert.Equal(1600, Next().DpiX);
     }
 
+    // The app started while the mouse slept, so the reconnect itself is the event that looks the mouse up.
+    [Fact]
+    public void A_reconnect_event_that_starts_the_lookup_also_marks_a_wake()
+    {
+        Start();
+
+        _receiver.Long.Enqueue(Long("11 01 04 00 01 01 01"));
+        _receiver.Long.Enqueue(Dpi1200);
+        _receiver.Long.Enqueue(Dpi1600);
+
+        Assert.Equal(1600, Next().DpiX);
+    }
+
     [Fact]
     public void The_first_event_after_a_lost_link_also_marks_a_wake()
     {

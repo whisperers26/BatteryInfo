@@ -353,6 +353,12 @@ public sealed class LogitechDpiWatcher : IDisposable
             {
                 if (device?.RetryAt is { } retryAt && _owner._time.GetUtcNow() < retryAt) return;
                 device = Resolve(index);
+                // The event that started the lookup may itself be the reconnect (the mouse woke before any other).
+                if (device.WirelessIndex is { } resolvedIndex && HidppProtocol.IsReconnectEvent(report, resolvedIndex))
+                {
+                    Woke(index);
+                    return;
+                }
             }
             if (device.DpiIndex is not { } dpiIndex || !HidppProtocol.TryParseDpiEvent(report, dpiIndex, out var dpi)) return;
             if (IsWakeAnnouncement(index, dpi))
