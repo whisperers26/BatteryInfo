@@ -85,6 +85,10 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
   logi_lamparray_service either. The watcher's lookup and a battery poll are not serialised (separate channels, no
   shared lock), so they can both have a request outstanding on the receiver; that overlap has never been seen on
   the device, and could show as BUSY, a failed lookup (retried 30 s later) or a provider ping timing out.
+  - The mouse announces its DPI each time it wakes from sleep (logitech.md §12); that event is skipped when it comes
+    within 3 s of the wake and repeats the last DPI. Unit-tested only: the raw frames of a wake were not captured, and
+    whether the popup stays away on a real wake is still to be seen. A press that lands on the same DPI within 3 s
+    of a wake (a mouse with one DPI level) is skipped too.
 - **Updating with publish.ps1**: the running tray app closing on its exit event and removing its icon.
   The event is unit-tested and the script was run against a stand-in process, not the real tray app.
 
