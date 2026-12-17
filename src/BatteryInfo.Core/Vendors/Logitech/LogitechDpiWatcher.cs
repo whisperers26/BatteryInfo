@@ -19,7 +19,8 @@ public sealed record DpiChange(string DeviceName, int DpiX, int DpiY, string Dev
 /// the same allow-listed reads the battery provider uses (IRoot getFeature, FEATURE_SET getFeatureId, DEVICE_NAME);
 /// nothing is ever sent to the DPI feature or to ONBOARD_PROFILES, and the allow-list does not allow it. The lookup is
 /// forgotten when the receiver reports the device connecting or dropping (0x41) or the device reports a reconnect
-/// (0x1D4B), since its firmware and feature indexes may have changed.
+/// (0x1D4B), since its firmware and feature indexes may have changed. A mouse waking from sleep also announces the DPI
+/// it already has; that one event is not raised (<see cref="WakeAnnouncementWindow"/>).
 /// <para>Receivers are looked for at <see cref="Start"/>, shortly after devices change, and every
 /// <see cref="RescanInterval"/>. Device problems are logged, never thrown. Events are raised on the listening
 /// threads.</para></summary>
@@ -44,6 +45,10 @@ public sealed class LogitechDpiWatcher : IDisposable
 
     /// <summary>After a failed lookup, the device's events are ignored this long instead of each starting another.</summary>
     public static readonly TimeSpan RetryAfterFailure = TimeSpan.FromSeconds(30);
+
+    /// <summary>A mouse waking from sleep announces the DPI it already has, about 100 ms after it reconnects (§12). The
+    /// first DPI event this soon after a wake is shown only if its DPI differs from the one last seen.</summary>
+    public static readonly TimeSpan WakeAnnouncementWindow = TimeSpan.FromSeconds(3);
 
     private const string GenericName = "Logitech mouse";
     private const byte FeatureSetIndex = 0x01;
@@ -253,6 +258,9 @@ public sealed class LogitechDpiWatcher : IDisposable
         private readonly Thread _thread;
         private readonly bool _wired;
         private readonly Dictionary<byte, Device> _devices = [];
+        private readonly Dictionary<byte, HidppDpi> _lastDpi = [];
+        private readonly Dictionary<byte, DateTimeOffset> _wokeAt = [];
+        private readonly HashSet<byte> _asleep = [];
         private readonly Queue<byte[]> _pending = new();
         private bool _handling;
         private volatile bool _stopping;
@@ -326,14 +334,18 @@ public sealed class LogitechDpiWatcher : IDisposable
         {
             if (HidppProtocol.TryParseConnectionNotification(report, out var index, out var linkEstablished))
             {
+                if (linkEstablished) Woke(index);
+                else _asleep.Add(index);
                 Forget(index, linkEstablished ? "connected" : "lost its link");
                 return;
             }
             if (!HidppProtocol.TryParseFeatureEvent(report, out index, out _, out _) || !IsDeviceIndex(index)) return;
+            if (_asleep.Contains(index)) Woke(index);
 
             _devices.TryGetValue(index, out var device);
             if (device?.WirelessIndex is { } wirelessIndex && HidppProtocol.IsReconnectEvent(report, wirelessIndex))
             {
+                Woke(index);
                 Forget(index, "reconnected");
                 return;
             }
@@ -341,9 +353,39 @@ public sealed class LogitechDpiWatcher : IDisposable
             {
                 if (device?.RetryAt is { } retryAt && _owner._time.GetUtcNow() < retryAt) return;
                 device = Resolve(index);
+                // The event that started the lookup may itself be the reconnect (the mouse woke before any other).
+                if (device.WirelessIndex is { } resolvedIndex && HidppProtocol.IsReconnectEvent(report, resolvedIndex))
+                {
+                    Woke(index);
+                    return;
+                }
             }
-            if (device.DpiIndex is { } dpiIndex && HidppProtocol.TryParseDpiEvent(report, dpiIndex, out var dpi))
-                _owner.Raise(this, new DpiChange(device.Name, dpi.DpiX, dpi.DpiY, $"{Key}#{index:X2}"));
+            if (device.DpiIndex is not { } dpiIndex || !HidppProtocol.TryParseDpiEvent(report, dpiIndex, out var dpi)) return;
+            if (IsWakeAnnouncement(index, dpi))
+            {
+                Log.Info($"Logitech DPI watcher: device {index} woke at {dpi.DpiX} x {dpi.DpiY} DPI, which is not shown");
+                return;
+            }
+            _owner.Raise(this, new DpiChange(device.Name, dpi.DpiX, dpi.DpiY, $"{Key}#{index:X2}"));
+        }
+
+        // The device woke (or its link came back): its next DPI event may only announce the DPI it already has. The
+        // first event after a lost link counts too, in case the link-up notification was missed.
+        private void Woke(byte index)
+        {
+            _asleep.Remove(index);
+            _wokeAt[index] = _owner._time.GetUtcNow();
+        }
+
+        // The first DPI event soon after a wake, at the DPI last seen (or any DPI when none was seen yet), is the
+        // device announcing its setting rather than a press. Every DPI event becomes the one last seen.
+        private bool IsWakeAnnouncement(byte index, HidppDpi dpi)
+        {
+            var soonAfterWake = _wokeAt.Remove(index, out var wokeAt)
+                && _owner._time.GetUtcNow() - wokeAt < WakeAnnouncementWindow;
+            var known = _lastDpi.TryGetValue(index, out var last);
+            _lastDpi[index] = dpi;
+            return soonAfterWake && (!known || last == dpi);
         }
 
         // Receiver slots 1-6, or 0xFF for a mouse on its own cable: the indexes the allow-list lets requests go to.

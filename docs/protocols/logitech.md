@@ -241,6 +241,12 @@ purely passive listener on the receiver's long collection (FF00/0002) and no Log
 
 - Seen cycle: 0x04B0 = 1200 (index 1), 0x0640 = 1600 (index 2), 0x0320 = 800 (index 0), repeating. Seven presses,
   each produced both events.
+- Waking from sleep: the mouse also sends a 0x2202 event with the DPI it already has, though no button was pressed.
+  The tray app's log shows it three times on 2026-12-16/17 (22:59, 00:13, 00:40): the receiver's 0x41 "link lost"
+  as the mouse slept, then on waking a 0x1D4B reconnect and, 60-100 ms after it, a 0x2202 event at the unchanged
+  1200 DPI. So the watcher skips the first DPI event within 3 s of a wake (a 0x41 link-up, a 0x1D4B reconnect, or
+  the first event after a 0x41 link loss) when it repeats the DPI last seen, or when none was seen yet. The raw
+  frames of a wake have not been captured.
 - So a DPI change needs no command at all, only listening. The app's `LogitechDpiWatcher` keeps both HID++
   collections open and, on a device's first feature event, finds where 0x2202 is with IRoot getFeature (confirmed
   with FEATURE_SET getFeatureId, as the provider does) and reads DEVICE_NAME. Its HID++ 2.0 requests use software id

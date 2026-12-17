@@ -28,6 +28,10 @@ public sealed class LogitechDpiWatcherTests : IDisposable
     private static readonly byte[] Dpi800 = Long("11 01 09 00 00 03 20 03 20 02");
     private static readonly byte[] Slot2Dpi1600 = Long("11 02 09 00 00 06 40 06 40 02");
 
+    // Receiver 0x41 notifications for slot 1: the link came up, or went down (bit 6 of byte 4) as the mouse slept.
+    private static readonly byte[] SlotConnected = Convert.FromHexString("1001410C02BD40");
+    private static readonly byte[] SlotLinkLost = Convert.FromHexString("1001410C42BD40");
+
     private readonly FakeHidBackend _backend = new();
     private readonly ManualTimeProvider _time = new();
     private readonly FakeChanges _changes = new();
@@ -171,6 +175,130 @@ public sealed class LogitechDpiWatcherTests : IDisposable
 
         Assert.Equal(1600, Next().DpiX);
         Assert.Equal(2 * lookups, LookupsOf(1));
+    }
+
+    // Seen live on the PRO X2 SUPERSTRIKE: each time it wakes from sleep it reconnects and, within about 100 ms,
+    // sends a 0x2202 event with the DPI it already had, though no button was pressed.
+    [Fact]
+    public void The_dpi_a_mouse_announces_when_it_wakes_is_not_shown()
+    {
+        Start();
+        _receiver.Long.Enqueue(Dpi1200);
+        Next();
+
+        _receiver.Short.Enqueue(SlotLinkLost);
+        _receiver.Short.Enqueue(SlotConnected);
+        WaitUntil(() => _receiver.Short.Pending == 0);
+        _receiver.Long.Enqueue(Long("11 01 04 00 01 01 01"));
+        _receiver.Long.Enqueue(Dpi1200);
+        _receiver.Long.Enqueue(Dpi1600);
+
+        Assert.Equal(1600, Next().DpiX);
+        AssertNoMoreChanges();
+    }
+
+    [Fact]
+    public void A_reconnect_event_alone_also_marks_a_wake()
+    {
+        Start();
+        _receiver.Long.Enqueue(Dpi1200);
+        Next();
+
+        _receiver.Long.Enqueue(Long("11 01 04 00 01 01 01"));
+        _receiver.Long.Enqueue(Dpi1200);
+        _receiver.Long.Enqueue(Dpi1600);
+
+        Assert.Equal(1600, Next().DpiX);
+    }
+
+    // The app started while the mouse slept, so the reconnect itself is the event that looks the mouse up.
+    [Fact]
+    public void A_reconnect_event_that_starts_the_lookup_also_marks_a_wake()
+    {
+        Start();
+
+        _receiver.Long.Enqueue(Long("11 01 04 00 01 01 01"));
+        _receiver.Long.Enqueue(Dpi1200);
+        _receiver.Long.Enqueue(Dpi1600);
+
+        Assert.Equal(1600, Next().DpiX);
+    }
+
+    [Fact]
+    public void The_first_event_after_a_lost_link_also_marks_a_wake()
+    {
+        Start();
+        _receiver.Long.Enqueue(Dpi1200);
+        Next();
+
+        _receiver.Short.Enqueue(SlotLinkLost);
+        WaitUntil(() => _receiver.Short.Pending == 0);
+        _receiver.Long.Enqueue(Dpi1200);
+        _receiver.Long.Enqueue(Dpi1600);
+
+        Assert.Equal(1600, Next().DpiX);
+    }
+
+    [Fact]
+    public void A_wake_before_any_press_is_not_shown_either()
+    {
+        Start();
+
+        _receiver.Short.Enqueue(SlotConnected);
+        WaitUntil(() => _receiver.Short.Pending == 0);
+        _receiver.Long.Enqueue(Dpi1200);
+        _receiver.Long.Enqueue(Dpi1600);
+
+        Assert.Equal(1600, Next().DpiX);
+    }
+
+    [Fact]
+    public void A_press_that_wakes_the_mouse_to_another_dpi_is_shown()
+    {
+        Start();
+        _receiver.Long.Enqueue(Dpi1200);
+        Next();
+
+        _receiver.Short.Enqueue(SlotConnected);
+        WaitUntil(() => _receiver.Short.Pending == 0);
+        _receiver.Long.Enqueue(Dpi1600);
+
+        Assert.Equal(1600, Next().DpiX);
+    }
+
+    [Fact]
+    public void The_same_dpi_long_after_a_wake_is_a_press_and_is_shown()
+    {
+        Mouse(_receiver.Pair(2));
+        Start();
+        _receiver.Long.Enqueue(Dpi1200);
+        Next();
+
+        // The second mouse's press is handled after the wake, so the clock moves only once the wake has its time.
+        _receiver.Short.Enqueue(SlotConnected);
+        WaitUntil(() => _receiver.Short.Pending == 0);
+        _receiver.Long.Enqueue(Slot2Dpi1600);
+        Next();
+        _time.Advance(LogitechDpiWatcher.WakeAnnouncementWindow);
+        _receiver.Long.Enqueue(Dpi1200);
+
+        Assert.Equal(1200, Next().DpiX);
+    }
+
+    [Fact]
+    public void Only_one_announcement_is_skipped_per_wake()
+    {
+        Start();
+        _receiver.Long.Enqueue(Dpi1200);
+        Next();
+
+        _receiver.Short.Enqueue(SlotConnected);
+        WaitUntil(() => _receiver.Short.Pending == 0);
+        _receiver.Long.Enqueue(Dpi1200);
+        _receiver.Long.Enqueue(Dpi1200);
+
+        Assert.Equal(1200, Next().DpiX);
+        AssertNoMoreChanges();
     }
 
     [Fact]
