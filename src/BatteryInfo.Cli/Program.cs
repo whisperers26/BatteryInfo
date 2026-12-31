@@ -26,8 +26,8 @@ internal static class Program
           apple-scan [seconds]  listen (passively, sending nothing) for AirPods and Beats battery broadcasts
                                 and print each one decoded; 30 s by default
           watch [seconds] [--trace]
-                                print each Caps Lock change and Logitech mouse DPI change, with the time, as it
-                                happens; 30 s by default (--trace prints device frames to stderr)
+                                print Caps Lock, Bluetooth mic use and Logitech DPI changes with the time
+                                for 30 s by default (--trace prints diagnostics to stderr)
         """;
 
     private static readonly TimeSpan ProviderTimeout = TimeSpan.FromSeconds(15);
@@ -202,10 +202,21 @@ internal static class Program
                 Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusPopupText.DpiTitle(change.DpiX, change.DpiY)} ({change.DeviceName})");
             }
         };
+        using var bluetoothMic = new BluetoothMicrophoneWatcher();
+        bluetoothMic.Changed += (_, mic) =>
+        {
+            lock (gate)
+            {
+                changes++;
+                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {StatusPopupText.MicrophoneTitle(mic.InUse)} ({mic.DeviceName})");
+            }
+        };
+        bluetoothMic.Start();
         capsLock.Start();
         dpi.Start();
-        Console.WriteLine($"watching Caps Lock and Logitech DPI for {seconds} s ...");
+        Console.WriteLine($"watching Caps Lock, Bluetooth mic use and Logitech DPI for {seconds} s ...");
         await Task.Delay(TimeSpan.FromSeconds(seconds));
+        bluetoothMic.Dispose();
         capsLock.Dispose();
         dpi.Dispose();
         lock (gate) Console.WriteLine($"{changes} change(s)");

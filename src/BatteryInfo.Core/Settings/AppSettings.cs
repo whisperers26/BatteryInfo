@@ -10,6 +10,7 @@ namespace BatteryInfo.Core.Settings;
 /// <param name="TrayShowsLevel">Whether the tray icon shows the first device's level instead of a full battery.</param>
 /// <param name="CapsLockNotifications">Whether switching Caps Lock on or off shows a status popup.</param>
 /// <param name="DpiNotifications">Whether a Logitech mouse switching its DPI shows a status popup.</param>
+/// <param name="BluetoothMicNotifications">Whether Bluetooth microphone activity shows a status popup.</param>
 public sealed record AppSettings(
     int PollIntervalSeconds = 120,
     int LowBatteryThreshold = 20,
@@ -19,7 +20,8 @@ public sealed record AppSettings(
     IReadOnlyList<string>? DeviceOrder = null,
     bool TrayShowsLevel = false,
     bool CapsLockNotifications = true,
-    bool DpiNotifications = true)
+    bool DpiNotifications = true,
+    bool BluetoothMicNotifications = true)
 {
     public const int MinPollIntervalSeconds = 10;
     public const int MaxPollIntervalSeconds = 24 * 60 * 60;

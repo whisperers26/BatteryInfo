@@ -24,6 +24,8 @@ public interface IFlyoutServices
     /// <summary>Whether switching Caps Lock shows a status popup.</summary>
     void SetCapsLockNotifications(bool enabled);
 
+    void SetBluetoothMicNotifications(bool enabled);
+
     /// <summary>Whether a mouse switching its DPI shows a status popup.</summary>
     void SetDpiNotifications(bool enabled);
 

@@ -98,4 +98,18 @@ public class FlyoutSettingsTests
 
         Assert.True(services.DpiNotifications);
     }
+
+    [Fact]
+    public void The_Bluetooth_mic_switch_starts_from_settings_and_saves_changes_independently()
+    {
+        var services = new FakeFlyoutServices();
+        var flyout = new FlyoutViewModel(services, new AppSettings(BluetoothMicNotifications: true));
+        Assert.True(flyout.BluetoothMicNotifications);
+
+        flyout.BluetoothMicNotifications = false;
+
+        Assert.False(services.BluetoothMicNotifications);
+        Assert.Null(services.CapsLockNotifications);
+        Assert.Null(services.DpiNotifications);
+    }
 }

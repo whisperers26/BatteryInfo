@@ -21,4 +21,12 @@ public class StatusPopupTextTests
     {
         Assert.Equal(title, StatusPopupText.DpiTitle(dpiX, dpiY));
     }
+
+    [Theory]
+    [InlineData(true, "Earbuds mic in use")]
+    [InlineData(false, "Earbuds mic no longer in use")]
+    public void Mic_popup_describes_use_even_when_playback_stays_stereo(bool inUse, string expected)
+    {
+        Assert.Equal(expected, StatusPopupText.MicrophoneTitle(inUse));
+    }
 }

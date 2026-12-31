@@ -67,8 +67,13 @@ internal partial class StatusPopupWindow : Window
     private void ShowMessage()
     {
         if (_popup.Message is not { } message) return;
-        // Segoe Fluent Icons: Mouse, KeyboardClassic.
-        Glyph.Text = message.Icon == StatusIcon.Mouse ? "\uE962" : "\uE765";
+        // Segoe Fluent Icons: Mouse, Microphone, KeyboardClassic.
+        Glyph.Text = message.Icon switch
+        {
+            StatusIcon.Mouse => "\uE962",
+            StatusIcon.Microphone => "\uE720",
+            _ => "\uE765",
+        };
         TitleText.Text = message.Title;
         DetailText.Text = message.Text ?? "";
         DetailText.Visibility = message.Text is null ? Visibility.Collapsed : Visibility.Visible;

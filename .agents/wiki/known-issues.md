@@ -77,6 +77,11 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
     elevated window in front;
   - Do not disturb and Focus are not honoured: alerts show and sound anyway, and are not kept in Notification
     Center, so one missed while away is gone.
+- **Bluetooth mic popups**: Windows Core Audio identified the Galaxy Buds On as an idle Bluetooth
+  headset. The two silent popups were checked with simulated changes, including a longer title replacing
+  a shorter one. Start and stop during a real call, classic Bluetooth headsets and multiple simultaneous
+  captures are unverified live. A capture shorter than the 500 ms polling interval may pass unseen.
+  Only endpoints Windows labels as Bluetooth headsets are monitored. A mute button can leave capture active.
 - **Logitech DPI popups**: the DPI events were captured live from the PRO X2 SUPERSTRIKE on its receiver
   (docs/protocols/logitech.md §12), and on 2026-12-16 six presses went through `batteryinfo watch --trace` (software
   id 9): the first press ran the lookup (getFeature 0x2202, FEATURE_SET confirm, name 'PRO X2 SUPERSTRIKE') and every

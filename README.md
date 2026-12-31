@@ -67,6 +67,13 @@ of that build first. A local build does not update itself.
 - Switching Caps Lock on or off shows a short, silent popup, "Caps Lock on" or "Caps Lock off" (see Notifications
   below). **Caps Lock notifications** in the settings turns them off. The app only checks whether Caps Lock is on,
   ten times a second; it never sees what you type.
+- When an app starts using your Bluetooth earbuds' microphone, a silent popup shows **Earbuds mic in use**
+  and the device name. It shows **Earbuds mic no longer in use** when the last app stops using that mic.
+  LE Audio can keep playing stereo during calls. The popup follows microphone use, even if the app mutes
+  your voice but keeps its audio stream running. Playback alone never triggers it.
+  **Bluetooth mic notifications** in settings turns off both the popup and the check.
+  BatteryInfo checks Windows capture session activity every half second for Bluetooth headsets, including
+  ones without a battery provider. It never opens the microphone or records sound.
 - Switching a Logitech mouse's DPI (with its DPI button) shows the same short, silent popup with the new DPI, such
   as "1600 DPI", and the mouse's name. **DPI change notifications** in the settings turns them off, and
   with them off the app stops listening and closes the receiver. The app only listens for the notice the mouse sends
@@ -103,7 +110,7 @@ of that build first. A local build does not update itself.
 BatteryInfo shows its notifications in its own small windows, not as Windows notifications. None of them takes the
 focus from what you are typing in.
 
-- **Status popups** (Caps Lock, DPI) appear centred near the bottom of the screen the pointer is on, like the
+- **Status popups** (Caps Lock, Bluetooth mic, DPI) appear centred near the bottom of the screen the pointer is on, like the
   Windows volume popup, for 1.5 seconds, then fade. They sit above the taskbar; with an auto-hiding taskbar they rise
   when it slides in and drop back when it hides. They are silent, and clicks go through them. A new one replaces
   the one on screen at once, however fast you press, so it always shows the latest state.
@@ -122,5 +129,5 @@ dotnet run --project src/BatteryInfo.Cli -- list              # read every devic
 dotnet run --project src/BatteryInfo.Cli -- list --json       # the same as JSON
 dotnet run --project src/BatteryInfo.Cli -- list --vendor Logitech --trace   # one vendor, with device frames
 dotnet run --project src/BatteryInfo.Cli -- apple-scan 30     # print the AirPods/Beats broadcasts in range for 30 s
-dotnet run --project src/BatteryInfo.Cli -- watch 30 --trace  # print each Caps Lock and Logitech DPI change for 30 s
+dotnet run --project src/BatteryInfo.Cli -- watch 30 --trace  # print Caps Lock, Bluetooth mic and Logitech DPI changes
 ```
