@@ -1,11 +1,11 @@
 # BatteryInfo
 
 A personal Windows 11 tray app that shows the battery level of every connected peripheral
-(Razer, Logitech, ROG, HUAWEI FreeClip 2, Betop/Beitong controllers, SteelSeries headsets, Apple AirPods and Beats, Sony WF-1000XM6)
+(Razer, Logitech, ROG, HUAWEI FreeClip 2, Betop/Beitong controllers, SteelSeries headsets, Apple AirPods and Beats, Samsung Galaxy Buds On, Sony WF-1000XM6)
 in one flyout.
 
 It talks to each device the way the vendor's own software does, so Synapse, G HUB, Armoury Crate,
-BetopGame and SteelSeries GG do not need to be running. It only ever sends read commands, and to AirPods and Sony earbuds nothing
+BetopGame and SteelSeries GG do not need to be running. It only ever sends read commands, and to AirPods, Galaxy Buds On and Sony earbuds nothing
 at all: see [docs/protocols](docs/protocols/README.md).
 
 ## Supported devices
@@ -19,6 +19,7 @@ at all: see [docs/protocols](docs/protocols/README.md).
 | Razer | Basilisk V3 Pro 35K on its HyperSpeed dongle or cable (not yet tested on hardware) | Razer 90-byte feature report `07/80`, `07/84` |
 | SteelSeries | Arctis Nova Pro Omni through its USB-1 GameHub, Nova 5X and Nova 5 (untested) through their wireless base stations | Headset battery from status report `01 B0` (Omni) or `00 B0` (5 series) |
 | Apple | AirPods (1st generation to AirPods 5), AirPods Pro 1-3, AirPods Max and Beats earbuds and headphones paired with the PC (tested with AirPods 4 ANC) | the battery broadcast AirPods send to nearby Apple devices, only listened to, in 10 % steps |
+| Samsung | Galaxy Buds On (SM-U600) connected over Bluetooth LE | one battery percentage from Windows, with no separate bud or case levels |
 | Sony | WF-1000XM6 earbuds connected over LE Audio (left/right; no case) | each earbud's standard Bluetooth battery level, as Windows already keeps it; nothing is sent |
 
 ## Install and run
