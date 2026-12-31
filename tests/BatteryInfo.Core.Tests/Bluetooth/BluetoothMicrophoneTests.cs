@@ -26,4 +26,14 @@ public class BluetoothMicrophoneTests
     {
         Assert.Equal(expected, BluetoothMicrophone.DisplayName(name));
     }
+
+    [Theory]
+    [InlineData(new int[] { }, false)]
+    [InlineData(new[] { 0, 2 }, false)]
+    [InlineData(new[] { 0, 1, 2 }, true)]
+    [InlineData(new[] { 1, 1 }, true)]
+    public void Only_a_running_capture_session_counts_as_mic_use(int[] states, bool expected)
+    {
+        Assert.Equal(expected, WindowsBluetoothMicrophones.InUse(states));
+    }
 }

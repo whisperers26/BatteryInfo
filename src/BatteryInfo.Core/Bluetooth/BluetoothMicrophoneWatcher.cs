@@ -15,6 +15,11 @@ public sealed class BluetoothMicrophoneWatcher : IDisposable
     private bool _failed;
     private volatile bool _disposed;
 
+    public BluetoothMicrophoneWatcher(TimeProvider? time = null)
+        : this(WindowsBluetoothMicrophones.Read, time ?? TimeProvider.System)
+    {
+    }
+
     internal BluetoothMicrophoneWatcher(Func<IReadOnlyList<BluetoothMicrophone>> read, TimeProvider time)
     {
         _read = read;
