@@ -5,13 +5,14 @@ public enum StatusIcon
 {
     Keyboard,
     Mouse,
+    Microphone,
 }
 
 /// <summary>What a status popup says: a title such as "Caps Lock on" or "1600 DPI", and an optional second line such
 /// as the mouse's name.</summary>
 public sealed record StatusMessage(StatusIcon Icon, string Title, string? Text = null);
 
-/// <summary>The one short popup that every status kind (Caps Lock, DPI) shares, like the Windows 11 volume flyout. A
+/// <summary>The one short popup that every status kind (Caps Lock, microphone, DPI) shares, like the Windows 11 volume flyout. A
 /// new message replaces the shown one at once and restarts its time, so the last key or button press is always what is
 /// on screen, even mid-fade. Use it from the UI thread; see <see cref="PopupTimer"/>.</summary>
 public sealed class StatusPopup : IDisposable
