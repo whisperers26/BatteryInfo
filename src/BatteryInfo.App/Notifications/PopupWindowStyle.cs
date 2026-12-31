@@ -28,10 +28,13 @@ internal static class PopupWindowStyle
     public static (int Width, int Height) MeasurePixels(Window window, double scale)
     {
         if (window.Content is not UIElement content) return (0, 0);
-        var width = double.IsNaN(window.Width) ? double.PositiveInfinity : window.Width;
+        // WPF fills Width with the last shown size even for a SizeToContent window. Constraining
+        // the next measure to it clips a longer message that replaces the visible one.
+        var autoWidth = double.IsNaN(window.Width) || window.SizeToContent is SizeToContent.Width or SizeToContent.WidthAndHeight;
+        var width = autoWidth ? double.PositiveInfinity : window.Width;
         content.Measure(new Size(width, double.PositiveInfinity));
         var size = content.DesiredSize;
-        var widthDip = double.IsNaN(window.Width) ? size.Width : window.Width;
+        var widthDip = autoWidth ? size.Width : window.Width;
         return ((int)Math.Ceiling(widthDip * scale), (int)Math.Ceiling(size.Height * scale));
     }
 
