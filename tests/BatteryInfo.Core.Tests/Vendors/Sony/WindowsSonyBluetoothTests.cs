@@ -1,3 +1,4 @@
+using BatteryInfo.Core.Bluetooth;
 using BatteryInfo.Core.Model;
 using BatteryInfo.Core.Vendors.Sony;
 using static BatteryInfo.Core.Tests.Vendors.Sony.SonyBatteryLayoutTests;
@@ -21,7 +22,7 @@ public class WindowsSonyBluetoothTests
     [Fact]
     public void Sony_addresses_come_from_service_nodes_once_each()
     {
-        Assert.Equal([RightAddress, LeftAddress], WindowsSonyBluetooth.SonyAddresses(ServiceNodes));
+        Assert.Equal([RightAddress, LeftAddress], WindowsLeBatteryNodes.Addresses(ServiceNodes, WindowsSonyBluetooth.SonyVendorMarker));
     }
 
     [Fact]
@@ -33,8 +34,8 @@ public class WindowsSonyBluetoothTests
             @"BTHLE\DEV_C8FC2DE12A72\B&44EB812&0&C8FC2DE12A72",
         ];
 
-        Assert.Equal(nodes[1], WindowsSonyBluetooth.DeviceNode(nodes, LeftAddress));
-        Assert.Null(WindowsSonyBluetooth.DeviceNode(nodes, RightAddress));
+        Assert.Equal(nodes[1], WindowsLeBatteryNodes.DeviceNode(nodes, LeftAddress));
+        Assert.Null(WindowsLeBatteryNodes.DeviceNode(nodes, RightAddress));
     }
 
     [Fact]

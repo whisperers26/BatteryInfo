@@ -31,6 +31,8 @@ owner's hardware. Back to [AGENTS.md](../../AGENTS.md). Remove an entry once it 
   - a same-model pair nearby;
   - any other model, and the one-battery layout (AirPods Max, Beats), which rests on published captures.
 
+- **Samsung**: the Galaxy Buds On (SM-U600) reported one Windows level while connected.
+  Separate bud and case levels, charging and the refresh interval remain unknown.
 - **Sony**: only the owner's WF-1000XM6 (firmware 2.0.5) over LE Audio is tested. Not yet seen:
   - another pair or model, where the left/right rule (`{995EF0B0-7EB3-4A8B-B9CE-068BB3F4AF69} 4` = 1 on the left
     bud) may not hold; without ranks 1 and 0 the app shows one value, the lower bud;
