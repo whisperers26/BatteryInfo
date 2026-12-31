@@ -11,6 +11,7 @@ using BatteryInfo.App.Services;
 using BatteryInfo.App.Tray;
 using BatteryInfo.App.ViewModels;
 using BatteryInfo.Core;
+using BatteryInfo.Core.Bluetooth;
 using BatteryInfo.Core.Diagnostics;
 using BatteryInfo.Core.History;
 using BatteryInfo.Core.Input;
@@ -47,6 +48,7 @@ public partial class App : Application, IFlyoutServices
     private LowBatteryNotifier? _notifier;
     private PopupNotifications? _popups;
     private CapsLockWatcher? _capsLock;
+    private BluetoothMicrophoneWatcher? _bluetoothMic;
     private LogitechDpiWatcher? _dpi;
     private Updater? _updater;
     private StartWithWindowsSwitch? _startWithWindows;
@@ -144,6 +146,7 @@ public partial class App : Application, IFlyoutServices
         WarnIfRedirected();
         StartUpdater();
         StartCapsLockWatcher();
+        UpdateBluetoothMicWatcher();
         StartDpiWatcher();
         _instance?.ListenForShowRequests(() => Dispatcher.BeginInvoke(ShowFlyout));
         // publish.ps1 asks before it replaces this copy: shutting down here lets OnExit remove the tray icon.
@@ -181,6 +184,28 @@ public partial class App : Application, IFlyoutServices
     {
         if (!_settings.CapsLockNotifications) return;
         _popups?.ShowStatus(new StatusMessage(StatusIcon.Keyboard, StatusPopupText.CapsLockTitle(isOn)));
+    }
+
+    private void UpdateBluetoothMicWatcher()
+    {
+        if (_options.Demo || !_settings.BluetoothMicNotifications)
+        {
+            _bluetoothMic?.Dispose();
+            _bluetoothMic = null;
+            return;
+        }
+        if (_bluetoothMic is not null) return;
+
+        var watcher = new BluetoothMicrophoneWatcher(_time);
+        _bluetoothMic = watcher;
+        watcher.Changed += (_, mic) => Dispatcher.BeginInvoke(() =>
+        {
+            // A toggle or shutdown may have retired this watcher while the dispatcher was busy.
+            if (_bluetoothMic != watcher) return;
+            _popups?.ShowStatus(new StatusMessage(StatusIcon.Microphone,
+                StatusPopupText.MicrophoneTitle(mic.InUse), mic.DeviceName));
+        });
+        watcher.Start();
     }
 
     // Not in the demo, which touches no device, and only while its switch is on, so turning it off also closes the
@@ -244,6 +269,8 @@ public partial class App : Application, IFlyoutServices
         _updater?.Dispose();
         // Stop the inputs first, so no late snapshot, key or DPI change reaches a closed popup or a disposed tray icon.
         _capsLock?.Dispose();
+        _bluetoothMic?.Dispose();
+        _bluetoothMic = null;
         _dpi?.Dispose();
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         if (_monitor is not null) _monitor.SnapshotChanged -= OnSnapshotChanged;
@@ -409,8 +436,11 @@ public partial class App : Application, IFlyoutServices
     void IFlyoutServices.SetCapsLockNotifications(bool enabled) =>
         UpdateSettings(_settings with { CapsLockNotifications = enabled });
 
-    void IFlyoutServices.SetBluetoothMicNotifications(bool enabled) =>
+    void IFlyoutServices.SetBluetoothMicNotifications(bool enabled)
+    {
         UpdateSettings(_settings with { BluetoothMicNotifications = enabled });
+        UpdateBluetoothMicWatcher();
+    }
 
     void IFlyoutServices.SetDpiNotifications(bool enabled)
     {
