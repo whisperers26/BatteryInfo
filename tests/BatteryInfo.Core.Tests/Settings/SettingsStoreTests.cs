@@ -27,6 +27,7 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.False(settings.TrayShowsLevel);
         Assert.True(settings.CapsLockNotifications);
         Assert.True(settings.DpiNotifications);
+        Assert.True(settings.BluetoothMicNotifications);
     }
 
     [Fact]
@@ -64,7 +65,7 @@ public sealed class SettingsStoreTests : IDisposable
         var store = new SettingsStore(SettingsPath);
         var saved = new AppSettings(PollIntervalSeconds: 300, LowBatteryThreshold: 15, NotificationsEnabled: false, TraceFrames: true,
             AutoUpdate: false, TrayShowsLevel: true, CapsLockNotifications: false,
-            DpiNotifications: false);
+            DpiNotifications: false, BluetoothMicNotifications: false);
 
         store.Save(saved);
 
@@ -81,6 +82,7 @@ public sealed class SettingsStoreTests : IDisposable
         var settings = new SettingsStore(SettingsPath).Load();
 
         Assert.Equal(new AppSettings(LowBatteryThreshold: 25), settings);
+        Assert.True(settings.BluetoothMicNotifications);
     }
 
     [Theory]

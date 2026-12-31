@@ -409,6 +409,9 @@ public partial class App : Application, IFlyoutServices
     void IFlyoutServices.SetCapsLockNotifications(bool enabled) =>
         UpdateSettings(_settings with { CapsLockNotifications = enabled });
 
+    void IFlyoutServices.SetBluetoothMicNotifications(bool enabled) =>
+        UpdateSettings(_settings with { BluetoothMicNotifications = enabled });
+
     void IFlyoutServices.SetDpiNotifications(bool enabled)
     {
         UpdateSettings(_settings with { DpiNotifications = enabled });

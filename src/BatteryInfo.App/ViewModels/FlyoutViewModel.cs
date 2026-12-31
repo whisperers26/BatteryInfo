@@ -25,6 +25,7 @@ public sealed class FlyoutViewModel : ObservableObject
     private int _threshold;
     private bool _notificationsEnabled;
     private bool _capsLockNotifications;
+    private bool _bluetoothMicNotifications;
     private bool _dpiNotifications;
     private bool _startWithWindows;
     private bool _isOpen;
@@ -40,6 +41,7 @@ public sealed class FlyoutViewModel : ObservableObject
         _threshold = settings.LowBatteryThreshold;
         _notificationsEnabled = settings.NotificationsEnabled;
         _capsLockNotifications = settings.CapsLockNotifications;
+        _bluetoothMicNotifications = settings.BluetoothMicNotifications;
         _dpiNotifications = settings.DpiNotifications;
         _startWithWindows = services.IsStartWithWindowsEnabled();
         _autoUpdate = settings.AutoUpdate;
@@ -103,6 +105,15 @@ public sealed class FlyoutViewModel : ObservableObject
         set
         {
             if (SetProperty(ref _capsLockNotifications, value)) _services.SetCapsLockNotifications(value);
+        }
+    }
+
+    public bool BluetoothMicNotifications
+    {
+        get => _bluetoothMicNotifications;
+        set
+        {
+            if (SetProperty(ref _bluetoothMicNotifications, value)) _services.SetBluetoothMicNotifications(value);
         }
     }
 
